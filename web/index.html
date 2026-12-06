@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VOICE PROC · Shack</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/orbitron@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/orbitron@5/900.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css">
+<style>
+:root{
+  --bg:#050904; --panel:#0a1209; --panel2:#0e180c; --line:#1b2c16; --line2:#2a4521;
+  --lime:#a6ff2e; --lime2:#7fd11b; --limeDim:#3f6519; --limeGlow:rgba(var(--rgb),.35);
+  --text:#d9f6c6; --mute:#6c8c5e; --faint:#3b5232;
+  --amber:#ffc23d; --red:#ff4d4d;
+  --disp:"Orbitron",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:14px}
+body{min-height:100vh;padding:22px 28px 28px;
+  background:radial-gradient(1200px 600px at 20% -10%,rgba(var(--rgb),.06),transparent 60%),var(--bg)}
+button{font-family:var(--mono);cursor:pointer}
+
+header{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:20px}
+.brand h1{margin:0;font-family:var(--disp);font-weight:900;font-size:30px;letter-spacing:.12em;color:var(--lime);
+  text-shadow:0 0 18px var(--limeGlow)}
+.brand p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
+.hdr-right{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--text);padding:10px 16px;font-weight:700;font-size:13px;letter-spacing:.06em}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:var(--lime);color:var(--ink);box-shadow:0 0 18px var(--limeGlow)}
+.btn{background:transparent;border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px;letter-spacing:.06em}
+.btn:hover{border-color:var(--lime2)}
+.btn.bypass{border-color:var(--red);color:var(--red);border-radius:22px;padding:10px 20px;font-family:var(--disp);letter-spacing:.14em}
+.btn.bypass.on{background:var(--red);color:#1a0303;box-shadow:0 0 22px rgba(255,77,77,.45)}
+.chip{font-family:var(--disp);font-weight:700;font-size:10.5px;letter-spacing:.16em;padding:6px 10px;border-radius:6px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.chip.live{background:var(--lime);border-color:var(--lime);color:var(--ink);box-shadow:0 0 14px var(--limeGlow)}
+.chip.demo{border-color:var(--amber);color:var(--amber)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:20px}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+  box-shadow:inset 0 0 60px rgba(var(--rgb),.025)}
+.ptitle{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ptitle h2{margin:0;font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--lime)}
+.ptitle .sub{margin-left:auto;color:var(--mute);font-size:11.5px}
+.ptitle .seg button{padding:6px 11px;font-size:11px}
+
+#specWrap{position:relative}
+#spec{width:100%;height:360px;display:block;touch-action:none;border-radius:10px;background:var(--specBg)}
+#bypassMark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;
+  font-family:var(--disp);font-weight:900;font-size:44px;letter-spacing:.3em;color:rgba(255,77,77,.22)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:var(--mute);font-size:11.5px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+
+.monitor{display:flex;flex-direction:column;gap:16px}
+.gaugeRow{display:flex;gap:18px;align-items:center}
+.gauge{position:relative;width:150px;height:150px;flex:none}
+.gauge svg{width:100%;height:100%;transform:rotate(135deg)}
+.gauge .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .val b{font-family:var(--disp);font-weight:900;font-size:34px;color:var(--text)}
+.gauge .val span{color:var(--mute);font-size:10.5px;letter-spacing:.12em}
+.readouts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline;flex:1}
+.readouts dt{color:var(--mute);font-size:11px;letter-spacing:.12em}
+.readouts dd{margin:0;font-family:var(--disp);font-weight:700;font-size:17px;color:var(--lime)}
+.readouts dd.warn{color:var(--amber)} .readouts dd.bad{color:var(--red)}
+.meters{display:flex;gap:14px;justify-content:space-between;padding:12px 4px 0;border-top:1px solid var(--line)}
+.meter{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
+.mbar{position:relative;width:100%;max-width:34px;height:170px;background:var(--meterBg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.mfill{position:absolute;left:3px;right:3px;bottom:3px;border-radius:3px;
+  background:linear-gradient(to top,var(--lime2) 0%,var(--lime) 70%,var(--amber) 88%,var(--red) 100%);background-size:100% 164px;background-position:bottom}
+.mfill.gr{top:3px;bottom:auto;background:var(--amber);box-shadow:0 0 10px rgba(255,194,61,.4)}
+.mpeak{position:absolute;left:3px;right:3px;height:2px;background:var(--text)}
+.meter label{font-family:var(--disp);font-size:9.5px;letter-spacing:.14em;color:var(--mute)}
+.meter .mv{font-size:11px;color:var(--text)}
+
+.cards{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.card .ptitle{margin-bottom:10px}
+.card .idx{font-family:var(--disp);font-size:11px;color:var(--faint);letter-spacing:.1em}
+.tog{margin-left:auto;font-family:var(--disp);font-weight:700;font-size:10px;letter-spacing:.16em;padding:6px 10px;border-radius:6px;
+  border:1px solid var(--line2);background:transparent;color:var(--mute)}
+.tog.on{background:var(--lime);border-color:var(--lime);color:var(--ink);box-shadow:0 0 14px var(--limeGlow)}
+.card.off .prow{opacity:.4}
+.prow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .pl{color:var(--mute);font-size:10.5px;letter-spacing:.14em}
+.prow .pv{font-family:var(--disp);font-weight:700;font-size:13px;color:var(--lime);text-align:right}
+.prow input{grid-column:1/-1}
+.prow.dis{opacity:.3;pointer-events:none}
+.bands{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.bands button{flex:1;background:transparent;border:1px solid var(--line2);color:var(--text);border-radius:7px;padding:7px 0;font-size:11px;font-weight:700}
+.bands button.on{border-color:var(--lime);color:var(--lime);box-shadow:inset 0 0 12px rgba(var(--rgb),.15)}
+.cardfoot{display:flex;gap:8px;margin-top:10px}
+.cardfoot .btn{padding:7px 10px;font-size:11px}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:2px 0 0;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--lime) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--bg);border:3px solid var(--lime);box-shadow:0 0 10px var(--limeGlow)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--lime)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--lime);box-shadow:0 0 10px var(--limeGlow)}
+
+.chain{grid-column:1/-1;display:flex;align-items:center;gap:0;padding:14px 20px;overflow-x:auto}
+.chain h2{margin:0 22px 0 0;font-family:var(--disp);font-size:13px;letter-spacing:.2em;color:var(--lime);white-space:nowrap}
+.node{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line2);border-radius:9px;white-space:nowrap;font-weight:700;font-size:12px;letter-spacing:.06em}
+.node.dim{opacity:.35}
+.led{width:9px;height:9px;border-radius:50%;background:var(--faint)}
+.led.g{background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.led.a{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.led.r{background:var(--red);box-shadow:0 0 10px var(--red)}
+.themes{display:flex;gap:8px;align-items:center;padding:0 4px}
+.themes button{width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);padding:0}
+.themes button.on{border-color:var(--text);box-shadow:0 0 10px rgba(var(--rgb),.6)}
+.wire{flex:1;min-width:18px;height:1px;background:linear-gradient(to right,var(--line2),var(--limeDim))}
+
+@media (max-width:1200px){ .cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:900px){
+  body{padding:14px}
+  .grid{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr}
+  #spec{height:250px}
+  .brand h1{font-size:24px}
+  .hdr-right{margin-left:0}
+  .panel>.ptitle{flex-wrap:wrap}
+  .panel>.ptitle .sub{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>VOICE PROC</h1>
+    <p>ATR1300x → Scarlett Solo → Pi → FTDX10 MIC · gate · eq · compressor · de-esser</p>
+  </div>
+  <div class="hdr-right">
+    <div class="themes" id="themes" title="Farbschema"></div>
+    <div class="seg" id="presets"></div>
+    <button class="btn" id="saveBtn" title="Aktuelle Einstellung im gewählten Preset speichern">SAVE</button>
+    <span class="chip demo" id="status">DEMO</span>
+    <button class="btn bypass" id="bypassBtn">BYPASS</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="panel">
+    <div class="ptitle">
+      <h2>SPECTRUM</h2>
+      <div class="seg" id="viewSeg">
+        <button data-v="pre">PRE</button><button data-v="post">POST</button><button data-v="both" class="on">BOTH</button>
+      </div>
+      <span class="sub">0 – 4 kHz · Punkte ziehen = EQ · Mausrad = Q</span>
+    </div>
+    <div id="specWrap"><canvas id="spec"></canvas><div id="bypassMark">BYPASS</div></div>
+    <div class="legend">
+      <span><i style="background:var(--pre)"></i>vor Bearbeitung</span>
+      <span><i style="background:var(--lime)"></i>nach Bearbeitung</span>
+      <span><i style="background:var(--eq)"></i>EQ-Kurve</span>
+      <span><i style="background:var(--amber)"></i>De-Esser</span>
+      <span><i style="background:rgba(0,0,0,.6);border:1px solid var(--line2)"></i>ausserhalb SSB-Durchlass</span>
+    </div>
+  </section>
+
+  <section class="panel monitor">
+    <div class="ptitle"><h2>PROCESSING</h2><span class="sub">48 kHz · mono</span></div>
+    <div class="gaugeRow">
+      <div class="gauge">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" style="stroke:var(--track)" stroke-width="7" stroke-dasharray="198 264" stroke-linecap="round"/>
+          <circle id="gArc" cx="50" cy="50" r="42" fill="none" stroke="var(--lime)" stroke-width="7" stroke-dasharray="0 264" stroke-linecap="round" style="filter:drop-shadow(0 0 4px rgba(var(--rgb),.7))"/>
+        </svg>
+        <div class="val"><b id="gVal">0.0</b><span>dB COMP GR</span></div>
+      </div>
+      <dl class="readouts">
+        <dt>INPUT</dt><dd id="rIn">–</dd>
+        <dt>OUTPUT</dt><dd id="rOut">–</dd>
+        <dt>GATE</dt><dd id="rGate">–</dd>
+        <dt>DE-ESS</dt><dd id="rDe">–</dd>
+        <dt>LIMITER</dt><dd id="rLim">–</dd>
+      </dl>
+    </div>
+    <div class="meters" id="meters"></div>
+  </section>
+
+  <div class="cards" id="cards"></div>
+
+  <section class="panel chain" id="chain"></section>
+</main>
+
+<script>
+/* Backend-Protokoll (WebSocket /ws, JSON):
+   Server -> Client: {type:"state", state:{...}}  {type:"meters", in, out, gate, comp, deess, limit}
+                     {type:"spectrum", pre:[256 dB], post:[256 dB]}   (Bins linear 0..4000 Hz)
+   Client -> Server: {type:"set", path:"comp.thr", value:-26}  {type:"set", path:"eq.bands.3.g", value:3.5}
+                     {type:"preset", index:1}  {type:"save", index:1, state:{...}}  {type:"hello"}
+   Ohne Verbindung läuft eine Simulation (DEMO). */
+
+
+const THEMES = {
+  lime:  {sw:'#a6ff2e', acc:'#a6ff2e', acc2:'#7fd11b', rgb:'166,255,46', bg:'#050904', panel:'#0a1209', panel2:'#0e180c', line:'#1b2c16', line2:'#2a4521', text:'#d9f6c6', mute:'#6c8c5e', faint:'#3b5232', ink:'#071003', track:'#18260f', grid1:'#1c3016', grid2:'#111d0d', axis:'#4b6640', pre:'#5d7f4c', eq:'#f2ffe0', specBg:'#060c05', meterBg:'#0b1509', amber:'#ffc23d', red:'#ff4d4d'},
+  petrol:{sw:'#1fe0d0', acc:'#1fe0d0', acc2:'#12a89c', rgb:'31,224,208', bg:'#03090b', panel:'#071317', panel2:'#0a1a1f', line:'#12303a', line2:'#1d4652', text:'#cdeef0', mute:'#5f8d94', faint:'#2d4d55', ink:'#021012', track:'#0f2a31', grid1:'#143640', grid2:'#0c2228', axis:'#3e6a72', pre:'#3f7880', eq:'#e6fffd', specBg:'#040d10', meterBg:'#081519', amber:'#ffc23d', red:'#ff4d4d'},
+  orange:{sw:'#ff9a1f', acc:'#ff9a1f', acc2:'#d9750a', rgb:'255,154,31', bg:'#0a0603', panel:'#130c06', panel2:'#1a1008', line:'#33210f', line2:'#4d3216', text:'#f6e3cc', mute:'#9a7a5a', faint:'#54402b', ink:'#1a0c00', track:'#2a1a0b', grid1:'#3a2510', grid2:'#22160a', axis:'#7a5c3e', pre:'#8a6440', eq:'#fff1dd', specBg:'#0c0704', meterBg:'#160d06', amber:'#ffe14a', red:'#ff4d4d'},
+  pink:  {sw:'#ff3ea5', acc:'#ff3ea5', acc2:'#d81b82', rgb:'255,62,165', bg:'#0a0408', panel:'#14080f', panel2:'#1b0b15', line:'#36152a', line2:'#52203f', text:'#f8d9ea', mute:'#9c6a86', faint:'#573449', ink:'#1a0010', track:'#2c0f20', grid1:'#3a1630', grid2:'#220c1b', axis:'#7a4766', pre:'#8a4d70', eq:'#fff0f7', specBg:'#0c050a', meterBg:'#170812', amber:'#ffc23d', red:'#ff5a3c'}
+};
+const CSSMAP = {acc:'--lime', acc2:'--lime2', rgb:'--rgb', bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', line2:'--line2', text:'--text', mute:'--mute', faint:'--faint',
+  ink:'--ink', track:'--track', pre:'--pre', eq:'--eq', specBg:'--specBg', meterBg:'--meterBg', amber:'--amber', red:'--red'};
+let T = THEMES.lime, themeName = 'lime';
+function applyTheme(n){
+  if (!THEMES[n]) n = 'lime'; themeName = n; T = THEMES[n];
+  const r = document.documentElement.style;
+  for (const k in CSSMAP) r.setProperty(CSSMAP[k], T[k]);
+  r.setProperty('--limeDim', T.line2); r.setProperty('--limeGlow', `rgba(${T.rgb},.35)`);
+  try { localStorage.setItem('vp_theme', n); } catch(e) {}
+  document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.t === n));
+}
+(function(){
+  const box = document.getElementById('themes');
+  for (const n in THEMES) { const b = document.createElement('button'); b.dataset.t = n; b.title = n; b.style.background = THEMES[n].sw; b.onclick = () => applyTheme(n); box.appendChild(b); }
+  let n = (location.hash.match(/theme=(\w+)/) || [])[1];
+  if (!n) try { n = localStorage.getItem('vp_theme'); } catch(e) {}
+  applyTheme(n || 'lime');
+})();
+
+const FS = 48000, FMAX = 4000, NB = 256, TX_LO = 300, TX_HI = 2700;
+
+const DEFAULT = {
+  bypass:false,
+  gate:{on:true, thr:-45, range:25, attack:1, hold:150, release:200},
+  eq:{on:true, bands:[
+    {id:'HPF', type:'hp',   f:120,  q:0.71, g:0},
+    {id:'LOW', type:'peak', f:250,  q:1.0,  g:-4},
+    {id:'MID', type:'peak', f:1000, q:1.0,  g:0},
+    {id:'PRES',type:'peak', f:2000, q:1.2,  g:3.5},
+    {id:'LPF', type:'lp',   f:2900, q:0.71, g:0}]},
+  comp:{on:true, thr:-26, ratio:4, attack:5, release:100, makeup:8},
+  deess:{on:true, freq:3000, thr:-32, range:4}
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+function mk(over){ const s = clone(DEFAULT); for (const m in over) Object.assign(s[m], over[m]); return s; }
+let PRESETS = [
+  {name:'DX', state: mk({comp:{thr:-30,ratio:6,attack:3,release:80,makeup:11},
+    eq:{on:true,bands:[{id:'HPF',type:'hp',f:150,q:.71,g:0},{id:'LOW',type:'peak',f:300,q:1,g:-5},{id:'MID',type:'peak',f:1000,q:1,g:0},{id:'PRES',type:'peak',f:2200,q:1.2,g:5},{id:'LPF',type:'lp',f:2700,q:.71,g:0}]}})},
+  {name:'RAGCHEW', state: mk({comp:{thr:-22,ratio:3,attack:8,release:140,makeup:6}, deess:{thr:-30,range:3},
+    eq:{on:true,bands:[{id:'HPF',type:'hp',f:100,q:.71,g:0},{id:'LOW',type:'peak',f:250,q:1,g:-2},{id:'MID',type:'peak',f:1000,q:1,g:0},{id:'PRES',type:'peak',f:2000,q:1.2,g:2},{id:'LPF',type:'lp',f:2900,q:.71,g:0}]}})},
+  {name:'CONTEST', state: mk({comp:{thr:-34,ratio:8,attack:2,release:60,makeup:14}, deess:{thr:-34,range:5},
+    eq:{on:true,bands:[{id:'HPF',type:'hp',f:200,q:.71,g:0},{id:'LOW',type:'peak',f:350,q:1,g:-6},{id:'MID',type:'peak',f:1200,q:1,g:1},{id:'PRES',type:'peak',f:2300,q:1.2,g:6},{id:'LPF',type:'lp',f:2600,q:.71,g:0}]}})}
+];
+try { const s = localStorage.getItem('vp_presets'); if (s) PRESETS = JSON.parse(s); } catch(e) {}
+
+let state = clone(PRESETS[0].state), presetIdx = 0, view = 'both', selBand = 3;
+
+const SCHEMA = {
+  gate:[['thr','THRESHOLD',-80,-10,1,'dB'],['range','RANGE',0,60,1,'dB-'],['attack','ATTACK',0.1,20,0.1,'ms'],['hold','HOLD',0,500,5,'ms'],['release','RELEASE',10,1000,5,'ms']],
+  comp:[['thr','THRESHOLD',-50,0,0.5,'dB'],['ratio','RATIO',1,12,0.1,':1'],['attack','ATTACK',0.1,50,0.1,'ms'],['release','RELEASE',10,500,5,'ms'],['makeup','MAKEUP',0,24,0.5,'dB']],
+  deess:[['freq','FREQUENCY',1500,8000,50,'Hz'],['thr','THRESHOLD',-60,0,0.5,'dB'],['range','MAX REDUCTION',0,12,0.5,'dB-']]
+};
+const BANDRANGE = {hp:[20,400], lp:[1800,4000], peak:[100,3900]};
+
+function fmt(v, unit, step){
+  if (unit === 'Hz') return v >= 1000 ? (v/1000).toFixed(2)+' kHz' : Math.round(v)+' Hz';
+  const d = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+  if (unit === 'dB-') return (v === 0 ? '0' : '−'+(+v).toFixed(d))+' dB';
+  if (unit === ':1') return (+v).toFixed(1)+' : 1';
+  const s = (+v).toFixed(d); return (v > 0 && unit === 'dB' ? '+' : '') + s.replace('-','−') + ' ' + unit;
+}
+function setP(inp){ const p = (inp.value - inp.min) / (inp.max - inp.min) * 100; inp.style.setProperty('--p', p + '%'); }
+
+/* ---------- WebSocket ---------- */
+let ws = null, live = false, liveMeters = null, liveSpec = null;
+function connect(){
+  if (!location.host || location.protocol === 'file:') return;
+  try {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => { live = true; setStatus(); ws.send(JSON.stringify({type:'hello'})); };
+    ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch(err) {} };
+    ws.onclose = () => { live = false; setStatus(); setTimeout(connect, 3000); };
+  } catch(e) {}
+}
+function send(o){ if (live && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function onMsg(m){
+  if (m.type === 'state') { state = Object.assign(clone(DEFAULT), m.state); renderAll(); }
+  else if (m.type === 'meters') liveMeters = m;
+  else if (m.type === 'spectrum') liveSpec = m;
+}
+function setStatus(){ const s = document.getElementById('status'); s.textContent = live ? 'LIVE · PI' : 'DEMO'; s.className = 'chip ' + (live ? 'live' : 'demo'); }
+
+/* ---------- Header ---------- */
+function renderPresets(){
+  const box = document.getElementById('presets'); box.innerHTML = '';
+  PRESETS.forEach((p, i) => {
+    const b = document.createElement('button'); b.textContent = p.name; if (i === presetIdx) b.className = 'on';
+    b.onclick = () => { presetIdx = i; const by = state.bypass; state = clone(p.state); state.bypass = by; send({type:'preset', index:i}); renderAll(); };
+    box.appendChild(b);
+  });
+}
+document.getElementById('saveBtn').onclick = e => {
+  PRESETS[presetIdx].state = clone(state);
+  try { localStorage.setItem('vp_presets', JSON.stringify(PRESETS)); } catch(err) {}
+  send({type:'save', index:presetIdx, state});
+  e.target.textContent = 'SAVED ✓'; setTimeout(() => e.target.textContent = 'SAVE', 1200);
+};
+document.getElementById('bypassBtn').onclick = () => { state.bypass = !state.bypass; send({type:'set', path:'bypass', value:state.bypass}); renderBypass(); };
+function renderBypass(){
+  document.getElementById('bypassBtn').classList.toggle('on', state.bypass);
+  document.getElementById('bypassMark').style.display = state.bypass ? 'flex' : 'none';
+}
+document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
+  view = b.dataset.v; document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x === b));
+});
+
+/* ---------- Cards ---------- */
+function paramRow(label, min, max, step, value, unit, onInput){
+  const row = document.createElement('div'); row.className = 'prow';
+  row.innerHTML = `<span class="pl">${label}</span><span class="pv"></span><input type="range" min="${min}" max="${max}" step="${step}">`;
+  const inp = row.querySelector('input'), pv = row.querySelector('.pv');
+  inp.value = value; pv.textContent = fmt(value, unit, step); setP(inp);
+  inp.oninput = () => { const v = +inp.value; pv.textContent = fmt(v, unit, step); setP(inp); onInput(v); };
+  return row;
+}
+function cardShell(mod, idx, title){
+  const c = document.createElement('section'); c.className = 'panel card' + (state[mod].on ? '' : ' off');
+  c.innerHTML = `<div class="ptitle"><span class="idx">${idx}</span><h2>${title}</h2><button class="tog"></button></div><div class="body"></div>`;
+  const t = c.querySelector('.tog');
+  const paint = () => { t.textContent = state[mod].on ? 'ACTIVE' : 'OFF'; t.classList.toggle('on', state[mod].on); c.classList.toggle('off', !state[mod].on); };
+  t.onclick = () => { state[mod].on = !state[mod].on; send({type:'set', path:mod+'.on', value:state[mod].on}); paint(); };
+  paint(); return c;
+}
+function stdCard(mod, idx, title){
+  const c = cardShell(mod, idx, title), body = c.querySelector('.body');
+  for (const [k, l, mn, mx, st, u] of SCHEMA[mod])
+    body.appendChild(paramRow(l, mn, mx, st, state[mod][k], u, v => { state[mod][k] = v; send({type:'set', path:`${mod}.${k}`, value:v}); }));
+  return c;
+}
+let eqBody = null;
+function eqCard(){
+  const c = cardShell('eq', '02', 'EQUALIZER'); eqBody = c.querySelector('.body'); renderEqBody(); return c;
+}
+function renderEqBody(){
+  if (!eqBody) return; eqBody.innerHTML = '';
+  const bands = document.createElement('div'); bands.className = 'bands';
+  state.eq.bands.forEach((b, i) => {
+    const bt = document.createElement('button'); bt.textContent = b.id; if (i === selBand) bt.className = 'on';
+    bt.onclick = () => { selBand = i; renderEqBody(); }; bands.appendChild(bt);
+  });
+  eqBody.appendChild(bands);
+  const b = state.eq.bands[selBand], r = BANDRANGE[b.type], pre = `eq.bands.${selBand}.`;
+  eqBody.appendChild(paramRow('FREQUENCY', r[0], r[1], 10, b.f, 'Hz', v => { b.f = v; send({type:'set', path:pre+'f', value:v}); }));
+  const g = paramRow('GAIN', -15, 15, 0.5, b.g, 'dB', v => { b.g = v; send({type:'set', path:pre+'g', value:v}); });
+  if (b.type !== 'peak') g.classList.add('dis');
+  eqBody.appendChild(g);
+  eqBody.appendChild(paramRow(b.type === 'peak' ? 'Q' : 'Q (FLANKE)', 0.3, 8, 0.05, b.q, '', v => { b.q = v; send({type:'set', path:pre+'q', value:v}); }));
+}
+function renderCards(){
+  const box = document.getElementById('cards'); box.innerHTML = '';
+  box.appendChild(stdCard('gate', '01', 'NOISE GATE'));
+  box.appendChild(eqCard());
+  box.appendChild(stdCard('comp', '03', 'COMPRESSOR'));
+  box.appendChild(stdCard('deess', '04', 'DE-ESSER'));
+}
+
+/* ---------- Meters & chain ---------- */
+const METERS = [['IN','in',false],['GATE','gate',true],['COMP','comp',true],['DE-ESS','deess',true],['OUT','out',false]];
+const mEls = {};
+(function buildMeters(){
+  const box = document.getElementById('meters');
+  for (const [lab, key, gr] of METERS) {
+    const m = document.createElement('div'); m.className = 'meter';
+    m.innerHTML = `<div class="mbar"><div class="mfill${gr ? ' gr' : ''}"></div>${gr ? '' : '<div class="mpeak"></div>'}</div><label>${lab}</label><span class="mv">–</span>`;
+    box.appendChild(m); mEls[key] = {fill:m.querySelector('.mfill'), peak:m.querySelector('.mpeak'), v:m.querySelector('.mv'), gr, pk:-90, pkT:0};
+  }
+})();
+const CHAIN = [['MIC',null],['GATE','gate'],['EQ','eq'],['COMP','comp'],['DE-ESS','deess'],['LIMIT',null],['FTDX10',null]];
+const cEls = [];
+(function buildChain(){
+  const box = document.getElementById('chain'); box.innerHTML = '<h2>CHAIN</h2>';
+  CHAIN.forEach(([lab, mod], i) => {
+    if (i) { const w = document.createElement('div'); w.className = 'wire'; box.appendChild(w); }
+    const n = document.createElement('div'); n.className = 'node'; n.innerHTML = `<span class="led"></span>${lab}`;
+    box.appendChild(n); cEls.push({n, led:n.querySelector('.led'), mod});
+  });
+})();
+
+/* ---------- EQ math (RBJ biquads; HP/LP 24 dB/Okt = 2 Stufen) ---------- */
+function biquadDb(b, f){
+  const w0 = 2*Math.PI*b.f/FS, c = Math.cos(w0), al = Math.sin(w0)/(2*b.q);
+  let b0, b1, b2, a0, a1, a2;
+  if (b.type === 'peak') { const A = Math.pow(10, b.g/40); b0 = 1+al*A; b1 = -2*c; b2 = 1-al*A; a0 = 1+al/A; a1 = -2*c; a2 = 1-al/A; }
+  else if (b.type === 'hp') { b0 = (1+c)/2; b1 = -(1+c); b2 = (1+c)/2; a0 = 1+al; a1 = -2*c; a2 = 1-al; }
+  else { b0 = (1-c)/2; b1 = 1-c; b2 = (1-c)/2; a0 = 1+al; a1 = -2*c; a2 = 1-al; }
+  const w = 2*Math.PI*f/FS, cw = Math.cos(w), sw = Math.sin(w), c2 = Math.cos(2*w), s2 = Math.sin(2*w);
+  const nr = b0+b1*cw+b2*c2, ni = -(b1*sw+b2*s2), dr = a0+a1*cw+a2*c2, di = -(a1*sw+a2*s2);
+  return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di) + 1e-20);
+}
+function eqDb(f){
+  if (!state.eq.on || state.bypass) return 0;
+  let s = 0; for (const b of state.eq.bands) s += (b.type === 'peak' ? 1 : 2) * biquadDb(b, f); return s;
+}
+const binF = i => (i + 0.5) * FMAX / NB;
+
+/* ---------- Simulation (DEMO) ---------- */
+const sim = {t:0, talk:true, next:3, env:0, sib:0, gateAtt:0, lastAbove:0, gr:0, de:0};
+const pre = new Float32Array(NB), post = new Float32Array(NB);
+const dPre = new Float32Array(NB).fill(-90), dPost = new Float32Array(NB).fill(-90);
+let meters = {in:-90, out:-90, gate:0, comp:0, deess:0, limit:false};
+const pw = d => Math.pow(10, d/10), db = p => 10*Math.log10(p + 1e-12);
+const tc = (dt, ms) => 1 - Math.exp(-dt / Math.max(ms/1000, 1e-4));
+
+function simStep(dt){
+  const s = sim; s.t += dt;
+  if (s.t > s.next) { s.talk = !s.talk; s.next = s.t + (s.talk ? 2 + Math.random()*3.5 : 0.7 + Math.random()*1.6); }
+  const syl = Math.max(0, Math.sin(2*Math.PI*4.2*s.t + 1.8*Math.sin(1.3*s.t)));
+  const target = s.talk ? Math.pow(syl, 0.6) * (0.78 + 0.22*Math.sin(0.7*s.t)) : 0;
+  s.env += (target - s.env) * Math.min(1, dt*28);
+  if (s.talk && Math.random() < dt*0.9) s.sib = 1;
+  s.sib = Math.max(0, s.sib - dt*5);
+  const level = s.env > 0.01 ? -58 + 46*s.env : -120;
+  const inDb = db(pw(level) + pw(-62));
+
+  const G = state.gate, C = state.comp, D = state.deess, byp = state.bypass;
+  // gate
+  if (inDb > G.thr) s.lastAbove = s.t;
+  const open = (s.t - s.lastAbove) * 1000 < G.hold;
+  const gT = (!G.on || byp || open) ? 0 : G.range;
+  s.gateAtt += (gT - s.gateAtt) * tc(dt, gT > s.gateAtt ? G.release : G.attack);
+  // compressor
+  const x = inDb - s.gateAtt + eqDb(1000);
+  const over = x - C.thr, grT = (!C.on || byp || over <= 0) ? 0 : over * (1 - 1/C.ratio);
+  s.gr += (grT - s.gr) * tc(dt, grT > s.gr ? C.attack : C.release);
+  // de-esser
+  const sibDb = s.sib > 0.05 ? inDb - 6 + 12*s.sib : -120;
+  const dOver = sibDb - D.thr, dT = (!D.on || byp || dOver <= 0) ? 0 : Math.min(D.range, dOver*0.6);
+  s.de += (dT - s.de) * tc(dt, dT > s.de ? 1 : 60);
+  // output + limiter
+  let y = byp ? inDb : x - s.gr + (C.on ? C.makeup : 0);
+  let lim = 0; if (!byp && y > -1) { lim = y + 1; y = -1; }
+  meters = {in:inDb, out:y, gate:s.gateAtt, comp:s.gr, deess:s.de, limit:lim > 0.05};
+
+  // spectrum
+  const f0 = 112 + 12*Math.sin(0.9*s.t);
+  const F = [[560+90*Math.sin(1.3*s.t),130,0],[1500+220*Math.sin(0.8*s.t),220,-7],[2500+160*Math.sin(1.1*s.t),260,-13]];
+  const post0 = byp ? 0 : -s.gateAtt - s.gr + (C.on ? C.makeup : 0) - lim;
+  for (let i = 0; i < NB; i++) {
+    const f = binF(i);
+    let fe = 0; for (const [fc, bw, a] of F) fe += pw(a - 12*((f-fc)/bw)**2);
+    const tilt = -3 * Math.log2(Math.max(f, 250) / 250);
+    const dm = f % f0, dist = Math.min(dm, f0 - dm), comb = -20 * (1 - Math.exp(-(dist*dist) / (2*20*20)));
+    let p = pw(-86 + Math.random()*5) + pw(-64 + 0) * (Math.exp(-((f-50)**2)/128) + 0.6*Math.exp(-((f-100)**2)/128) + 0.3*Math.exp(-((f-150)**2)/128));
+    if (level > -100) p += pw(level + 4 + db(fe) + tilt + comb + (Math.random()-0.5)*4);
+    if (s.sib > 0.05) p += pw(level - 10 + 12*s.sib - 6*((f-3700)/900)**2);
+    pre[i] = db(p);
+    let q = pre[i] + post0 + eqCache[i];
+    if (!byp && D.on && f > D.freq - 700) q -= s.de * Math.min(1, (f - (D.freq - 700)) / 700);
+    post[i] = q;
+  }
+}
+
+/* ---------- Spectrum canvas ---------- */
+const cv = document.getElementById('spec'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+const PL = 42, PR = 40, PT = 14, PB = 26, DBMIN = -90, EQR = 18;
+function resize(){ dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W*dpr; cv.height = H*dpr; }
+new ResizeObserver(resize).observe(cv);
+const X = f => PL + f / FMAX * (W - PL - PR);
+const Y = d => PT + (0 - d) / -DBMIN * (H - PT - PB);
+const YE = g => PT + (EQR - g) / (2*EQR) * (H - PT - PB);
+const XF = x => (x - PL) / (W - PL - PR) * FMAX;
+const YG = y => EQR - (y - PT) / (H - PT - PB) * 2*EQR;
+const eqCache = new Float32Array(NB);
+
+function handlePos(b){ const gy = b.type === 'peak' ? b.g : Math.max(-EQR, Math.min(EQR, eqDb(b.f))); return [X(b.f), YE(state.eq.on && !state.bypass ? gy : 0)]; }
+
+function draw(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.font = '10px "JetBrains Mono",monospace';
+  // grid
+  for (let f = 0; f <= FMAX; f += 250) {
+    ctx.strokeStyle = f % 1000 === 0 ? T.grid1 : T.grid2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(f)+.5, PT); ctx.lineTo(X(f)+.5, H-PB); ctx.stroke();
+    if (f % 1000 === 0) { ctx.fillStyle = T.mute; ctx.textAlign = 'center'; ctx.fillText(f ? (f/1000)+'k' : '0', X(f), H-8); }
+  }
+  for (let d = 0; d >= DBMIN; d -= 10) {
+    ctx.strokeStyle = T.grid2; ctx.beginPath(); ctx.moveTo(PL, Y(d)+.5); ctx.lineTo(W-PR, Y(d)+.5); ctx.stroke();
+    if (d % 20 === 0 && d > DBMIN) { ctx.fillStyle = T.axis; ctx.textAlign = 'right'; ctx.fillText(d, PL-8, Y(d)+3); }
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = T.axis;
+  for (const g of [12, 6, 0, -6, -12]) ctx.fillText((g > 0 ? '+' : '') + g, W-PR+8, YE(g)+3);
+  // outside SSB passband
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.fillRect(PL, PT, X(TX_LO)-PL, H-PT-PB); ctx.fillRect(X(TX_HI), PT, W-PR-X(TX_HI), H-PT-PB);
+  ctx.setLineDash([3, 4]); ctx.strokeStyle = T.line2;
+  for (const f of [TX_LO, TX_HI]) { ctx.beginPath(); ctx.moveTo(X(f)+.5, PT); ctx.lineTo(X(f)+.5, H-PB); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.fillStyle = T.mute; ctx.textAlign = 'center';
+  ctx.fillText('TX ' + TX_LO, X(TX_LO), PT+10); ctx.fillText(TX_HI, X(TX_HI), PT+10);
+
+  // pre trace
+  if (view !== 'post') {
+    ctx.beginPath(); for (let i = 0; i < NB; i++) { const x = X(binF(i)), y = Y(Math.max(DBMIN, dPre[i])); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = view === 'pre' ? T.acc : T.pre; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+  // post fill
+  if (view !== 'pre') {
+    ctx.beginPath(); ctx.moveTo(X(binF(0)), H-PB);
+    for (let i = 0; i < NB; i++) ctx.lineTo(X(binF(i)), Y(Math.max(DBMIN, Math.min(0, dPost[i]))));
+    ctx.lineTo(X(binF(NB-1)), H-PB); ctx.closePath();
+    const gr = ctx.createLinearGradient(0, PT, 0, H-PB); gr.addColorStop(0, `rgba(${T.rgb},.5)`); gr.addColorStop(1, `rgba(${T.rgb},.02)`);
+    ctx.fillStyle = gr; ctx.fill();
+    ctx.beginPath(); for (let i = 0; i < NB; i++) { const x = X(binF(i)), y = Y(Math.max(DBMIN, Math.min(0, dPost[i]))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = T.acc; ctx.lineWidth = 1.6; ctx.shadowColor = `rgba(${T.rgb},.8)`; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+  }
+  // de-esser marker
+  if (state.deess.on && !state.bypass && state.deess.freq <= FMAX) {
+    const x = X(state.deess.freq); ctx.setLineDash([2, 3]); ctx.strokeStyle = T.amber;
+    ctx.beginPath(); ctx.moveTo(x+.5, PT+16); ctx.lineTo(x+.5, H-PB); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = T.amber; ctx.textAlign = 'center'; ctx.fillText('DS', x, PT+26);
+  }
+  // EQ curve
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = T.line2; ctx.beginPath(); ctx.moveTo(PL, YE(0)+.5); ctx.lineTo(W-PR, YE(0)+.5); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath();
+  for (let i = 0; i < NB; i++) { const x = X(binF(i)), y = YE(Math.max(-EQR, Math.min(EQR, eqCache[i]))); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.strokeStyle = state.eq.on && !state.bypass ? T.eq : T.faint; ctx.lineWidth = 2; ctx.stroke();
+  // handles
+  state.eq.bands.forEach((b, i) => {
+    const [x, y] = handlePos(b), sel = i === selBand;
+    ctx.beginPath(); ctx.arc(x, y, sel ? 11 : 8, 0, Math.PI*2);
+    ctx.fillStyle = sel ? T.acc : T.bg; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = T.acc; ctx.shadowColor = `rgba(${T.rgb},.9)`; ctx.shadowBlur = sel ? 14 : 6; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = sel ? T.eq : T.mute; ctx.textAlign = 'center'; ctx.font = (sel ? '700 ' : '') + '10px "JetBrains Mono",monospace';
+    ctx.fillText(b.id, x, y - 16); ctx.font = '10px "JetBrains Mono",monospace';
+  });
+}
+
+/* drag EQ points */
+let drag = -1;
+function pick(e){ const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', e => {
+  const [mx, my] = pick(e); let best = -1, bd = 26;
+  state.eq.bands.forEach((b, i) => { const [x, y] = handlePos(b), d = Math.hypot(x-mx, y-my); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0) { drag = best; selBand = best; cv.setPointerCapture(e.pointerId); renderEqBody(); }
+});
+cv.addEventListener('pointermove', e => {
+  if (drag < 0) return; const [mx, my] = pick(e), b = state.eq.bands[drag], r = BANDRANGE[b.type];
+  b.f = Math.round(Math.max(r[0], Math.min(r[1], XF(mx))) / 10) * 10;
+  if (b.type === 'peak') b.g = Math.round(Math.max(-15, Math.min(15, YG(my))) * 2) / 2;
+  sendBand(drag); syncEqSliders();
+});
+cv.addEventListener('pointerup', () => drag = -1);
+cv.addEventListener('wheel', e => {
+  const [mx, my] = pick(e); let best = -1, bd = 40;
+  state.eq.bands.forEach((b, i) => { const [x, y] = handlePos(b), d = Math.hypot(x-mx, y-my); if (d < bd) { bd = d; best = i; } });
+  if (best < 0) return; e.preventDefault(); selBand = best;
+  const b = state.eq.bands[best]; b.q = Math.round(Math.max(0.3, Math.min(8, b.q * (e.deltaY < 0 ? 1.08 : 1/1.08))) * 100) / 100;
+  sendBand(best); renderEqBody();
+}, {passive:false});
+let bandTimer = null;
+function sendBand(i){ clearTimeout(bandTimer); bandTimer = setTimeout(() => { const b = state.eq.bands[i]; for (const k of ['f','g','q']) send({type:'set', path:`eq.bands.${i}.${k}`, value:b[k]}); }, 30); }
+function syncEqSliders(){
+  if (!eqBody) return; const b = state.eq.bands[selBand], rows = eqBody.querySelectorAll('.prow');
+  [[b.f,'Hz',10],[b.g,'dB',0.5],[b.q,'',0.05]].forEach(([v, u, st], k) => {
+    const inp = rows[k].querySelector('input'); inp.value = v; setP(inp); rows[k].querySelector('.pv').textContent = fmt(v, u, st);
+  });
+  eqBody.querySelectorAll('.bands button').forEach((bt, i) => bt.classList.toggle('on', i === selBand));
+}
+
+/* ---------- UI update ---------- */
+const mPct = d => Math.max(0, Math.min(1, (d + 60) / 60));
+function updateMonitor(dt){
+  const m = meters;
+  const arcLen = Math.min(1, m.comp / 20) * 198;
+  document.getElementById('gArc').setAttribute('stroke-dasharray', arcLen.toFixed(1) + ' 264');
+  document.getElementById('gArc').setAttribute('stroke', m.comp > 12 ? T.amber : T.acc);
+  document.getElementById('gArc').style.opacity = arcLen < 1 ? 0 : 1;
+  document.getElementById('gVal').textContent = m.comp.toFixed(1);
+  const f = d => d < -89 ? '−∞' : (d.toFixed(1).replace('-','−') + ' dBFS');
+  const rIn = document.getElementById('rIn'), rOut = document.getElementById('rOut');
+  rIn.textContent = f(m.in); rIn.className = m.in > -3 ? 'bad' : '';
+  rOut.textContent = f(m.out); rOut.className = m.out > -1.2 ? 'warn' : '';
+  const rG = document.getElementById('rGate'); rG.textContent = m.gate > 1 ? 'CLOSED −' + m.gate.toFixed(0) + ' dB' : 'OPEN'; rG.className = m.gate > 1 ? 'warn' : '';
+  const rD = document.getElementById('rDe'); rD.textContent = m.deess > 0.2 ? '−' + m.deess.toFixed(1) + ' dB' : 'IDLE'; rD.className = m.deess > 0.2 ? 'warn' : '';
+  const rL = document.getElementById('rLim'); rL.textContent = m.limit ? 'LIMITING' : 'OK'; rL.className = m.limit ? 'bad' : '';
+  for (const [, key] of METERS) {
+    const e = mEls[key], v = m[key];
+    if (e.gr) { e.fill.style.height = (Math.min(1, v / 20) * 100) + '%'; e.v.textContent = v > 0.1 ? '−' + v.toFixed(1) : '0'; }
+    else {
+      e.fill.style.height = (mPct(v) * 100) + '%';
+      if (v > e.pk || (e.pkT += dt) > 1.2) { e.pk = Math.max(v, e.pk - 30*dt); if (v >= e.pk) e.pkT = 0; }
+      e.peak.style.bottom = (mPct(e.pk) * 164 + 3) + 'px'; e.v.textContent = v < -89 ? '−∞' : v.toFixed(0);
+    }
+  }
+  const s = state, act = {gate: m.gate > 1 ? 'a' : 'g', eq:'g', comp: m.comp > 0.5 ? 'a' : 'g', deess: m.deess > 0.2 ? 'a' : 'g'};
+  cEls.forEach(({n, led, mod}, i) => {
+    let cls = '';
+    if (mod) { const on = s[mod].on && !s.bypass; n.classList.toggle('dim', !on); cls = on ? act[mod] : ''; }
+    else if (i === 0) cls = m.in > -50 ? 'g' : '';
+    else if (CHAIN[i][0] === 'LIMIT') { cls = m.limit ? 'r' : 'g'; n.classList.toggle('dim', s.bypass); }
+    else cls = m.out > -50 ? 'g' : '';
+    led.className = 'led ' + cls;
+  });
+}
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  for (let i = 0; i < NB; i++) eqCache[i] = eqDb(binF(i));
+  if (live) {
+    if (liveMeters) meters = liveMeters;
+    if (liveSpec) for (let i = 0; i < NB; i++) { pre[i] = liveSpec.pre[i]; post[i] = liveSpec.post[i]; }
+  } else simStep(dt);
+  const fall = 45 * dt;
+  for (let i = 0; i < NB; i++) {
+    dPre[i] = pre[i] > dPre[i] ? pre[i]*0.6 + dPre[i]*0.4 : Math.max(pre[i], dPre[i] - fall);
+    dPost[i] = post[i] > dPost[i] ? post[i]*0.6 + dPost[i]*0.4 : Math.max(post[i], dPost[i] - fall);
+  }
+  if (W) draw();
+  updateMonitor(dt);
+  requestAnimationFrame(loop);
+}
+
+function renderAll(){ renderPresets(); renderCards(); renderBypass(); }
+renderAll(); setStatus(); connect(); resize(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
