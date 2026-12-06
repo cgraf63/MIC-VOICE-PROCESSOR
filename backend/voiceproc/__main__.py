@@ -47,6 +47,16 @@ DEFAULT_PRESETS = [
 ]
 
 
+def auto_block():
+    try:
+        with open("/proc/device-tree/model") as f:
+            model = f.read()
+    except OSError:
+        return 256
+    return 128 if ("Pi 4" in model or "Pi 5" in model or "Pi 500" in model or "Compute Module 4" in model
+                   or "Compute Module 5" in model) else 256
+
+
 def find_device(sd, name):
     if name is None:
         return None
@@ -106,10 +116,10 @@ def start_sim(chain, args):
 def main():
     ap = argparse.ArgumentParser(prog="voiceproc", description="Mic Voice Processor für den Raspberry Pi")
     ap.add_argument("--device", default="Scarlett", help="Name (Teil) oder Nummer des Audiogeräts")
-    ap.add_argument("--in-channel", type=int, default=1, help="Eingangskanal des Mikrofons (1 = Input 1)")
-    ap.add_argument("--block", type=int, default=256, help="Blockgrösse in Samples (128 Pi 4, 256 Zero 2 W)")
+    ap.add_argument("--in-channel", type=int, default=2, help="Eingang des Mikrofons (Scarlett Solo 4: XLR = 2)")
+    ap.add_argument("--block", default="auto", help="Blockgrösse in Samples oder 'auto' (128 auf Pi 4/5, sonst 256)")
     ap.add_argument("--host", default="0.0.0.0")
-    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--port", type=int, default=80)
     ap.add_argument("--state", default=os.path.expanduser("~/.config/voiceproc/state.json"))
     ap.add_argument("--web", default=os.environ.get("VOICEPROC_WEB", os.path.join(HERE, "..", "..", "web")))
     ap.add_argument("--simulate", action="store_true", help="ohne Soundkarte mit synthetischer Stimme laufen")
@@ -118,6 +128,8 @@ def main():
     args = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    args.block = auto_block() if str(args.block) == "auto" else int(args.block)
 
     if args.list_devices:
         import sounddevice as sd

@@ -25,12 +25,7 @@ echo "==> Python-Umgebung"
 
 echo "==> Einstellungen /etc/default/voiceproc"
 if [ ! -f /etc/default/voiceproc ]; then
-  BLOCK=256
-  grep -q "Raspberry Pi 4\|Raspberry Pi 5" /proc/device-tree/model 2>/dev/null && BLOCK=128
-  cat > /etc/default/voiceproc <<EOF
-# Argumente für den Dienst. Danach: sudo systemctl restart voiceproc
-VOICEPROC_ARGS=--device Scarlett --in-channel 1 --block $BLOCK --port 8080 --state /var/lib/voiceproc/state.json
-EOF
+  cp "$REPO/deploy/voiceproc.default" /etc/default/voiceproc
 fi
 
 echo "==> Dienst"
@@ -42,6 +37,6 @@ systemctl --no-pager --lines=8 status voiceproc || true
 
 IP=$(hostname -I | awk '{print $1}')
 echo
-echo "Fertig. Oberfläche: http://$IP:8080/"
+echo "Fertig. Oberfläche: http://$IP/  bzw.  http://$(hostname).local/"
 echo "Audiogeräte anzeigen:  cd $DEST/backend && sudo -u voiceproc ../venv/bin/python -m voiceproc --list-devices"
 echo "Log ansehen:           journalctl -u voiceproc -f"

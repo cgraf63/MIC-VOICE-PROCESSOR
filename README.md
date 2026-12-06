@@ -69,7 +69,24 @@ Das Backend ist ein einziges Python-Programm. Die Audio-Kette rechnet mit numpy/
 
 Die Regelgrössen werden pro Block berechnet und innerhalb des Blocks interpoliert. Bei Block 256 (48 kHz) beträgt die Laufzeit der Kette etwa 2 Blöcke (≈ 11 ms), dazu kommt der Puffer der Soundkarte. Bypass hat dieselbe Laufzeit, deshalb klickt das Umschalten nicht.
 
-### Installation auf dem Pi
+## Fertiges Image (empfohlen)
+
+Unter [**Releases**](https://github.com/cgraf63/MIC-VOICE-PROCESSOR/releases) liegt ein fertiges Image `voiceproc-vX.Y.Z.img.xz` auf Basis von Raspberry Pi OS Lite (Trixie, 64 Bit). Es läuft auf Pi Zero 2 W, 3, 4 und 5.
+
+1. Den **Raspberry Pi Imager** starten, *Betriebssystem* → *Eigenes Image verwenden* → die `.img.xz`-Datei wählen.
+2. In den **Anpassungen** WLAN (Land CH), Benutzer mit Passwort und bei Bedarf SSH einstellen. Den Hostnamen `voiceproc` beibehalten.
+3. Die Karte in den Pi stecken, das Scarlett per USB anschliessen und den Pi einschalten. Der erste Start dauert 1–2 Minuten.
+4. Im Browser **http://voiceproc.local/** öffnen. Unter Windows ohne Bonjour die IP-Adresse aus dem Router verwenden.
+
+Ohne Anpassungen bleibt das Benutzerkonto gesperrt. Die Weboberfläche funktioniert trotzdem, beim Pi 4/5 dann über Ethernet.
+
+Das Image baut GitHub Actions automatisch (`.github/workflows/image.yml`, mit [pi-gen](https://github.com/RPi-Distro/pi-gen)), sobald ein Tag `v*` gepusht wird. Ein neues Release erstellst du so:
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+### Installation auf einem bestehenden Pi
 
 ```bash
 git clone https://github.com/cgraf63/MIC-VOICE-PROCESSOR.git
@@ -77,11 +94,12 @@ cd MIC-VOICE-PROCESSOR
 sudo ./deploy/install.sh
 ```
 
-Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert alles nach `/opt/voiceproc` und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>:8080/` erreichbar.
+Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert alles nach `/opt/voiceproc` und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>/` erreichbar.
 
 - Einstellungen: `/etc/default/voiceproc` (Gerät, Eingangskanal, Blockgrösse, Port), danach `sudo systemctl restart voiceproc`
+- Beim **Scarlett Solo 4. Gen.** ist der XLR-Eingang Kanal **2** (Voreinstellung), beim Solo 3. Gen. Kanal 1.
 - Log: `journalctl -u voiceproc -f`
-- Blockgrösse: 128 für Pi 4/5, 256 für Zero 2 W. Zeigt die GUI xruns an, die Blockgrösse erhöhen.
+- Blockgrösse: `auto` wählt 128 auf Pi 4/5 und 256 auf Zero 2 W/Pi 3. Zeigt die GUI xruns an, die Blockgrösse erhöhen.
 - Empfohlen ist Raspberry Pi OS **Lite**. Läuft PipeWire/PulseAudio, belegt es die Soundkarte möglicherweise.
 - Die Schriften lädt die Seite aus dem Netz. Ohne Internet im Shack erscheinen Ersatzschriften, die Funktion ist dieselbe.
 
@@ -89,7 +107,7 @@ Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert all
 
 ```bash
 cd backend
-python3 -m voiceproc --simulate --port 8080      # synthetische Stimme
+python3 -m voiceproc --simulate --port 8080      # synthetische Stimme, http://localhost:8080/
 python3 -m tests.test_dsp                        # Offline-Tests der Kette
 ```
 
@@ -98,5 +116,10 @@ python3 -m tests.test_dsp                        # Offline-Tests der Kette
 - [x] Weboberfläche mit Farbschemata
 - [x] Audio-Kette, Webserver mit WebSocket, Presets mit Speicherung
 - [x] systemd-Dienst und Installationsskript
+- [x] Fertiges SD-Karten-Image über GitHub Actions
 - [ ] Test auf dem Pi mit Scarlett Solo und FTDX10, Feinabstimmung der Presets
 - [ ] Optional: schreibgeschütztes Dateisystem, Hotspot-Modus, Taster für Preset/Bypass
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE). Beiträge sind willkommen.
