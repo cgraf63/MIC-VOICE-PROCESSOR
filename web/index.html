@@ -162,7 +162,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   </section>
 
   <section class="panel monitor">
-    <div class="ptitle"><h2>PROCESSING</h2><span class="sub">48 kHz · mono</span></div>
+    <div class="ptitle"><h2>PROCESSING</h2><span class="sub" id="procSub">48 kHz · mono</span></div>
     <div class="gaugeRow">
       <div class="gauge">
         <svg viewBox="0 0 100 100">
@@ -273,16 +273,42 @@ function connect(){
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
     ws.onopen = () => { live = true; setStatus(); ws.send(JSON.stringify({type:'hello'})); };
     ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch(err) {} };
-    ws.onclose = () => { live = false; setStatus(); setTimeout(connect, 3000); };
+    ws.onclose = () => { live = false; liveMeters = liveSpec = null; setStatus(); setTimeout(connect, 3000); };
   } catch(e) {}
 }
 function send(o){ if (live && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+let info = null;
+function applyPath(path, value){
+  const p = path.split('.'); let o = state;
+  for (let i = 0; i < p.length - 1; i++) { o = o[isNaN(p[i]) ? p[i] : +p[i]]; if (o == null) return; }
+  o[p[p.length - 1]] = value;
+}
 function onMsg(m){
-  if (m.type === 'state') { state = Object.assign(clone(DEFAULT), m.state); renderAll(); }
-  else if (m.type === 'meters') liveMeters = m;
+  if (m.type === 'state') {
+    state = Object.assign(clone(DEFAULT), m.state);
+    if (Array.isArray(m.presets) && m.presets.length) PRESETS = m.presets;
+    if (typeof m.preset === 'number') presetIdx = m.preset;
+    if (m.info) info = m.info;
+    renderAll(); setStatus();
+  }
+  else if (m.type === 'set') { applyPath(m.path, m.value); renderAll(); }
+  else if (m.type === 'meters') { liveMeters = m; updateSub(); }
   else if (m.type === 'spectrum') liveSpec = m;
 }
-function setStatus(){ const s = document.getElementById('status'); s.textContent = live ? 'LIVE · PI' : 'DEMO'; s.className = 'chip ' + (live ? 'live' : 'demo'); }
+function updateSub(){
+  const el = document.getElementById('procSub'); if (!el) return;
+  if (!live || !info) { el.textContent = '48 kHz · mono'; return; }
+  const x = liveMeters && liveMeters.xruns || 0;
+  el.textContent = `${info.fs/1000} kHz · Block ${info.block} · ${x} xruns`;
+  el.style.color = x ? 'var(--amber)' : '';
+}
+function setStatus(){
+  const s = document.getElementById('status'), sim = live && info && info.mode === 'sim';
+  s.textContent = !live ? 'DEMO' : sim ? 'SIM · PI' : 'LIVE · PI';
+  s.className = 'chip ' + (live && !sim ? 'live' : 'demo');
+  s.title = live && info ? info.device : 'Keine Verbindung zum Pi – Simulation im Browser';
+  updateSub();
+}
 
 /* ---------- Header ---------- */
 function renderPresets(){

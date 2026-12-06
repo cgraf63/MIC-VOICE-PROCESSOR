@@ -1,0 +1,21 @@
+[Unit]
+Description=Mic Voice Processor (Gate, EQ, Kompressor, De-Esser)
+After=sound.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=voiceproc
+Group=audio
+WorkingDirectory=/opt/voiceproc/backend
+EnvironmentFile=-/etc/default/voiceproc
+ExecStart=/opt/voiceproc/venv/bin/python -m voiceproc $VOICEPROC_ARGS
+Restart=always
+RestartSec=2
+Nice=-15
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+StateDirectory=voiceproc
+
+[Install]
+WantedBy=multi-user.target

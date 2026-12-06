@@ -55,9 +55,48 @@ Client → Server
 - `{type:"save", index:1, state:{...}}`
 - `{type:"hello"}`
 
+## Backend (`backend/`)
+
+Das Backend ist ein einziges Python-Programm. Die Audio-Kette rechnet mit numpy/scipy, Webserver und WebSocket nutzen nur die Standardbibliothek, die Soundkarte läuft über `sounddevice` (PortAudio).
+
+| Stufe | Umsetzung |
+|---|---|
+| Noise Gate | Spitzenwert-Detektor auf dem Eingang, Hold, Attack/Release, Range |
+| EQ | RBJ-Biquads: HPF und LPF mit 24 dB/Okt, 3 Glocken, genau wie die Kurve in der GUI |
+| Kompressor | RMS-Detektor, 6 dB Soft-Knee, Attack/Release, Makeup |
+| De-Esser | Split-Band: Der Bandpass-Anteil um die gewählte Frequenz wird dynamisch abgesenkt |
+| Limiter | Decke −1 dBFS mit 1 Block Vorschau, danach eine harte Sicherheitsgrenze |
+
+Die Regelgrössen werden pro Block berechnet und innerhalb des Blocks interpoliert. Bei Block 256 (48 kHz) beträgt die Laufzeit der Kette etwa 2 Blöcke (≈ 11 ms), dazu kommt der Puffer der Soundkarte. Bypass hat dieselbe Laufzeit, deshalb klickt das Umschalten nicht.
+
+### Installation auf dem Pi
+
+```bash
+git clone https://github.com/cgraf63/MIC-VOICE-PROCESSOR.git
+cd MIC-VOICE-PROCESSOR
+sudo ./deploy/install.sh
+```
+
+Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert alles nach `/opt/voiceproc` und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>:8080/` erreichbar.
+
+- Einstellungen: `/etc/default/voiceproc` (Gerät, Eingangskanal, Blockgrösse, Port), danach `sudo systemctl restart voiceproc`
+- Log: `journalctl -u voiceproc -f`
+- Blockgrösse: 128 für Pi 4/5, 256 für Zero 2 W. Zeigt die GUI xruns an, die Blockgrösse erhöhen.
+- Empfohlen ist Raspberry Pi OS **Lite**. Läuft PipeWire/PulseAudio, belegt es die Soundkarte möglicherweise.
+- Die Schriften lädt die Seite aus dem Netz. Ohne Internet im Shack erscheinen Ersatzschriften, die Funktion ist dieselbe.
+
+### Ohne Soundkarte testen (PC oder Pi)
+
+```bash
+cd backend
+python3 -m voiceproc --simulate --port 8080      # synthetische Stimme
+python3 -m tests.test_dsp                        # Offline-Tests der Kette
+```
+
 ## Status
 
-- [x] Weboberfläche (Demo-Modus)
-- [ ] Backend: Audio-Kette (LV2: LSP Gate, LSP Parametric EQ, LSP Compressor, Calf Deesser, Limiter)
-- [ ] Python-Webserver mit WebSocket, Spektrum-Abgriff
-- [ ] systemd-Dienst, schreibgeschütztes Dateisystem
+- [x] Weboberfläche mit Farbschemata
+- [x] Audio-Kette, Webserver mit WebSocket, Presets mit Speicherung
+- [x] systemd-Dienst und Installationsskript
+- [ ] Test auf dem Pi mit Scarlett Solo und FTDX10, Feinabstimmung der Presets
+- [ ] Optional: schreibgeschütztes Dateisystem, Hotspot-Modus, Taster für Preset/Bypass
