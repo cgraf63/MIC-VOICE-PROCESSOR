@@ -98,6 +98,8 @@ install -m 644 "$FILES/voiceproc-wifi-setup.service" /etc/systemd/system/voicepr
 ln -sf /etc/systemd/system/voiceproc-wifi-setup.service /etc/systemd/system/multi-user.target.wants/voiceproc-wifi-setup.service
 install -d /etc/NetworkManager/dnsmasq-shared.d
 install -m 644 "$FILES/captive-portal.conf" /etc/NetworkManager/dnsmasq-shared.d/voiceproc-captive-portal.conf
+install -d /etc/NetworkManager/conf.d
+install -m 644 "$FILES/wifi-powersave-off.conf" /etc/NetworkManager/conf.d/voiceproc-wifi-powersave-off.conf
 
 
 step "Service-Zugang (voiceproc-access.txt auf bootfs)"

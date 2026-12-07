@@ -58,40 +58,110 @@ def auto_block():
 
 
 def find_device(sd, name):
+    """Index des Audiogeräts oder None, wenn (noch) keines passt."""
     if name is None:
-        return None
+        return sd.default.device[0]
     if name.isdigit():
         return int(name)
     for i, d in enumerate(sd.query_devices()):
         if name.lower() in d["name"].lower() and d["max_input_channels"] > 0 and d["max_output_channels"] > 0:
             return i
-    raise SystemExit(f"Kein Audiogerät mit '{name}' gefunden. Liste: python3 -m voiceproc --list-devices")
+    return None
 
 
-def start_audio(chain, args):
-    import sounddevice as sd
-    dev = find_device(sd, args.device)
-    info = sd.query_devices(dev if dev is not None else sd.default.device[0])
-    in_ch = max(args.in_channel, 1)
-    out_ch = max(1, min(2, int(info["max_output_channels"])))
-    col = in_ch - 1
+class AudioManager:
+    """Öffnet die Soundkarte und hält sie offen. Fehlt sie oder wird sie
+    abgezogen, läuft die Weboberfläche weiter und es wird alle paar
+    Sekunden neu gesucht."""
 
-    def cb(indata, outdata, frames, t, status):
-        if status:
-            chain.xruns += 1
-        try:
-            outdata[:] = chain.process(indata[:, col])[:, None]
-        except Exception:
-            log.exception("Fehler in der Audio-Verarbeitung")
-            outdata.fill(0)
+    def __init__(self, chain, args, info):
+        self.chain, self.args, self.info = chain, args, info
+        self.stream = None
+        self.last_cb = 0.0
+        info.update({"mode": "nodevice", "device": f"kein Gerät '{args.device}'", "fs": FS, "block": args.block})
 
-    stream = sd.Stream(samplerate=FS, blocksize=args.block, device=(dev, dev), channels=(in_ch, out_ch),
+    def _open(self, sd):
+        sd._terminate()          # Geräteliste neu einlesen (USB-Gerät neu eingesteckt)
+        sd._initialize()
+        dev = find_device(sd, self.args.device)
+        if dev is None:
+            return False
+        dinfo = sd.query_devices(dev)
+        in_ch = max(self.args.in_channel, 1)
+        if dinfo["max_input_channels"] < in_ch:
+            log.warning("%s hat nur %d Eingänge, --in-channel %d geht nicht", dinfo["name"],
+                        dinfo["max_input_channels"], in_ch)
+            in_ch = int(dinfo["max_input_channels"])
+        out_ch = max(1, min(2, int(dinfo["max_output_channels"])))
+        col = in_ch - 1
+        chain = self.chain
+
+        def cb(indata, outdata, frames, t, status):
+            self.last_cb = time.monotonic()
+            if status:
+                chain.xruns += 1
+            try:
+                outdata[:] = chain.process(indata[:, col])[:, None]
+            except Exception:
+                log.exception("Fehler in der Audio-Verarbeitung")
+                outdata.fill(0)
+
+        self.last_cb = time.monotonic()
+        st = sd.Stream(samplerate=FS, blocksize=self.args.block, device=(dev, dev), channels=(in_ch, out_ch),
                        dtype="float32", latency="low", callback=cb)
-    stream.start()
-    lat = stream.latency
-    log.info("Audio: %s, %d Hz, Block %d, Latenz in/out %.1f/%.1f ms", info["name"], FS, args.block,
-             lat[0] * 1000, lat[1] * 1000)
-    return stream, {"mode": "audio", "device": info["name"], "fs": FS, "block": args.block}
+        st.start()
+        self.stream = st
+        lat = st.latency
+        log.info("Audio: %s, %d Hz, Block %d, Latenz in/out %.1f/%.1f ms", dinfo["name"], FS, self.args.block,
+                 lat[0] * 1000, lat[1] * 1000)
+        self.info.update({"mode": "audio", "device": dinfo["name"]})
+        return True
+
+    def _close(self):
+        if self.stream is not None:
+            try:
+                self.stream.abort()
+                self.stream.close()
+            except Exception:
+                pass
+        self.stream = None
+
+    def run(self):
+        try:
+            import sounddevice as sd
+        except Exception as e:  # PortAudio fehlt
+            log.error("sounddevice/PortAudio nicht verfügbar: %s", e)
+            self.info.update({"mode": "nodevice", "device": "PortAudio fehlt"})
+            return
+        warned = False
+        while True:
+            if self.stream is None:
+                try:
+                    ok = self._open(sd)
+                except Exception as e:
+                    ok = False
+                    log.warning("Audiogerät lässt sich nicht öffnen: %s", e)
+                    self._close()
+                if ok:
+                    warned = False
+                elif not warned:
+                    log.warning("Kein Audiogerät '%s' gefunden - Oberfläche läuft, suche alle 5 s weiter",
+                                self.args.device)
+                    warned = True
+                    self.info.update({"mode": "nodevice", "device": f"kein Gerät '{self.args.device}'"})
+            elif not self.stream.active or time.monotonic() - self.last_cb > 3.0:
+                log.warning("Audiogerät weg oder hängt - wird neu geöffnet")
+                self._close()
+                self.info.update({"mode": "nodevice", "device": f"kein Gerät '{self.args.device}'"})
+                continue
+            time.sleep(5 if self.stream is None else 1)
+
+    def start(self):
+        threading.Thread(target=self.run, daemon=True, name="audio").start()
+        return self
+
+    def stop(self):
+        self._close()
 
 
 def start_sim(chain, args):
@@ -139,7 +209,11 @@ def main():
     store = Store(args.state, DEFAULT_PRESETS)
     chain = Chain(store.current)
     chain.process(np.zeros(args.block, dtype=np.float32))  # Filter vorbereiten
-    stream, info = start_sim(chain, args) if args.simulate else start_audio(chain, args)
+    if args.simulate:
+        stream, info = start_sim(chain, args)
+    else:
+        info = {}
+        stream = AudioManager(chain, args, info).start()
     app = App(chain, store, args.web, info)
     try:
         asyncio.run(app.serve(args.host, args.port))
@@ -149,7 +223,6 @@ def main():
         store.save()
         if stream is not None:
             stream.stop()
-            stream.close()
 
 
 if __name__ == "__main__":

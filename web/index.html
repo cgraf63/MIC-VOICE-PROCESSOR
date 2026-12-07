@@ -292,7 +292,11 @@ function onMsg(m){
     renderAll(); setStatus();
   }
   else if (m.type === 'set') { applyPath(m.path, m.value); renderAll(); }
-  else if (m.type === 'meters') { liveMeters = m; updateSub(); }
+  else if (m.type === 'meters') {
+    liveMeters = m;
+    if (m.mode && info && (m.mode !== info.mode || m.device !== info.device)) { info.mode = m.mode; info.device = m.device; setStatus(); }
+    updateSub();
+  }
   else if (m.type === 'spectrum') liveSpec = m;
 }
 function updateSub(){
@@ -304,8 +308,9 @@ function updateSub(){
 }
 function setStatus(){
   const s = document.getElementById('status'), sim = live && info && info.mode === 'sim';
-  s.textContent = !live ? 'DEMO' : sim ? 'SIM · PI' : 'LIVE · PI';
-  s.className = 'chip ' + (live && !sim ? 'live' : 'demo');
+  const nodev = live && info && info.mode === 'nodevice';
+  s.textContent = !live ? 'DEMO' : sim ? 'SIM · PI' : nodev ? 'KEIN AUDIO' : 'LIVE · PI';
+  s.className = 'chip ' + (live && !sim && !nodev ? 'live' : 'demo');
   s.title = live && info ? info.device : 'Keine Verbindung zum Pi – Simulation im Browser';
   updateSub();
 }

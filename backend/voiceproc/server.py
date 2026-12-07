@@ -262,7 +262,10 @@ class App:
             if not self.clients:
                 self.chain.read_meters()
                 continue
-            await self.broadcast(self.chain.read_meters())
+            m = self.chain.read_meters()
+            m["mode"] = self.info.get("mode")
+            m["device"] = self.info.get("device")
+            await self.broadcast(m)
             await self.broadcast(self.chain.spectrum())
             for c in [c for c in self.clients if not c.alive]:
                 self.clients.discard(c)
