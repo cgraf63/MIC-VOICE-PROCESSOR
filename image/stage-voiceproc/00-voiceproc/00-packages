@@ -1,8 +1,0 @@
-python3-numpy
-python3-scipy
-python3-cffi
-python3-venv
-python3-pip
-libportaudio2
-avahi-daemon
-alsa-utils

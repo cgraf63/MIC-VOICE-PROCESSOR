@@ -2,4 +2,4 @@
 #   --device      Teil des Gerätenamens (Scarlett, MOTU, EVO ...) oder Nummer
 #   --in-channel  Eingang des Mikrofons (Scarlett Solo 4. Gen: XLR = 2 · Solo 3. Gen: XLR = 1)
 #   --block       auto = 128 auf Pi 4/5, 256 auf Zero 2 W / Pi 3
-VOICEPROC_ARGS=--device Scarlett --in-channel 2 --block auto --port 80 --state /var/lib/voiceproc/state.json
+VOICEPROC_ARGS=--device Scarlett --in-channel 2 --block auto --port 8080 --state /var/lib/voiceproc/state.json

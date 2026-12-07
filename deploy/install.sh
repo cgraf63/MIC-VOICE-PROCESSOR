@@ -37,6 +37,6 @@ systemctl --no-pager --lines=8 status voiceproc || true
 
 IP=$(hostname -I | awk '{print $1}')
 echo
-echo "Fertig. Oberfläche: http://$IP/  bzw.  http://$(hostname).local/"
+echo "Fertig. Oberfläche: http://$IP:8080/  bzw.  http://$(hostname).local:8080/"
 echo "Audiogeräte anzeigen:  cd $DEST/backend && sudo -u voiceproc ../venv/bin/python -m voiceproc --list-devices"
 echo "Log ansehen:           journalctl -u voiceproc -f"

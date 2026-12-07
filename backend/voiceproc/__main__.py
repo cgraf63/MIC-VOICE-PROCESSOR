@@ -119,7 +119,7 @@ def main():
     ap.add_argument("--in-channel", type=int, default=2, help="Eingang des Mikrofons (Scarlett Solo 4: XLR = 2)")
     ap.add_argument("--block", default="auto", help="Blockgrösse in Samples oder 'auto' (128 auf Pi 4/5, sonst 256)")
     ap.add_argument("--host", default="0.0.0.0")
-    ap.add_argument("--port", type=int, default=80)
+    ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--state", default=os.path.expanduser("~/.config/voiceproc/state.json"))
     ap.add_argument("--web", default=os.environ.get("VOICEPROC_WEB", os.path.join(HERE, "..", "..", "web")))
     ap.add_argument("--simulate", action="store_true", help="ohne Soundkarte mit synthetischer Stimme laufen")

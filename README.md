@@ -71,20 +71,50 @@ Die Regelgrössen werden pro Block berechnet und innerhalb des Blocks interpolie
 
 ## Fertiges Image (empfohlen)
 
-Unter [**Releases**](https://github.com/cgraf63/MIC-VOICE-PROCESSOR/releases) liegt ein fertiges Image `voiceproc-vX.Y.Z.img.xz` auf Basis von Raspberry Pi OS Lite (Trixie, 64 Bit). Es läuft auf Pi Zero 2 W, 3, 4 und 5.
+Unter [**Releases**](https://github.com/cgraf63/MIC-VOICE-PROCESSOR/releases) liegt ein fertiges Image `voiceproc-<version>-arm64.img.xz` auf Basis von Raspberry Pi OS Lite (64 Bit). Es läuft auf Pi Zero 2 W, 3, 4 und 5.
 
-1. Den **Raspberry Pi Imager** starten, *Betriebssystem* → *Eigenes Image verwenden* → die `.img.xz`-Datei wählen.
-2. In den **Anpassungen** WLAN (Land CH), Benutzer mit Passwort und bei Bedarf SSH einstellen. Den Hostnamen `voiceproc` beibehalten.
-3. Die Karte in den Pi stecken, das Scarlett per USB anschliessen und den Pi einschalten. Der erste Start dauert 1–2 Minuten.
-4. Im Browser **http://voiceproc.local/** öffnen. Unter Windows ohne Bonjour die IP-Adresse aus dem Router verwenden.
+### Erster Start
 
-Ohne Anpassungen bleibt das Benutzerkonto gesperrt. Die Weboberfläche funktioniert trotzdem, beim Pi 4/5 dann über Ethernet.
+1. Das Image mit dem **Raspberry Pi Imager** schreiben (*Eigenes Image verwenden*). Anpassungen im Imager sind nicht nötig, das WLAN richtest du per Hotspot ein.
+2. Die Karte einstecken, das Scarlett per USB anschliessen und den Pi einschalten. Der erste Start dauert 1–2 Minuten.
+3. Netzwerk:
+   - **Mit Kabel** (Pi 4/5) direkt weiter zu Schritt 4.
+   - **Ohne Kabel** erscheint nach etwa 1,5 Minuten das WLAN **VOICEPROC-Setup**. Mit dem Handy verbinden, die Einrichtungsseite öffnet sich (sonst `http://10.42.0.1` öffnen). Dort dein WLAN wählen, das Passwort eingeben und auf *Verbinden* tippen.
+4. Im Browser **http://voiceproc.local:8080/** öffnen.
 
-Das Image baut GitHub Actions automatisch (`.github/workflows/image.yml`, mit [pi-gen](https://github.com/RPi-Distro/pi-gen)), sobald ein Tag `v*` gepusht wird. Ein neues Release erstellst du so:
+![WLAN-Einrichtung](docs/wlan-einrichtung.png)
+
+**Ohne WLAN (portabel, Fieldday):** Ist kein bekanntes WLAN erreichbar, bleibt der Hotspot **VOICEPROC-Setup** offen. Die Audio-Verarbeitung läuft in jedem Fall weiter. Über den Hotspot erreichst du die Oberfläche direkt unter `http://10.42.0.1:8080/`, die Einrichtungsseite verlinkt sie auch. Solange ein Handy mit dem Hotspot verbunden ist, bleibt er stehen.
+
+**Verhalten später:** Der Hotspot öffnet nur, wenn gar kein Netzwerk da ist. Mit gespeichertem WLAN wartet er 10 Minuten, etwa weil der Router nach einem Stromausfall noch startet. Solange niemand den Hotspot benutzt, versucht er alle 5 Minuten das gespeicherte WLAN erneut.
+
+**Service-Zugang (SSH):** SSH ist ausgeschaltet. Für den Zugang legst du auf der Boot-Partition (`bootfs`) eine Textdatei `voiceproc-access.txt` an:
+
+```
+user=admin
+password=MeinGeheimnis123
+```
+
+Beim nächsten Start legt der Pi den Benutzer an (mit sudo), schaltet SSH ein und löscht die Datei wieder. Danach: `ssh admin@voiceproc.local`.
+
+### Image bauen
+
+GitHub: **Actions → Image bauen → Run workflow**, die Version ist optional, z. B. `0.2.0`. Nach etwa 20–40 Minuten liegt das Image im Release **v<version>**, zusammen mit einer `.sha256`- und einer `.info.txt`-Datei. Ein Tag `v0.2.0` löst den Bau ebenfalls aus.
+
+Lokal unter Linux (root; auf x86 zusätzlich `qemu-user-static`):
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0
+sudo ./image/build.sh --version 0.2.0
 ```
+
+| Datei | Zweck |
+|---|---|
+| `image/build.sh` | Basis-Image laden, vergrössern, im chroot anpassen, verkleinern, mit xz packen |
+| `image/files/customize.sh` | läuft im Image: Pakete, Benutzer, Voice-Prozessor, Tests, Dienste |
+| `image/files/wifi-setup.py` | Hotspot und Captive Portal für die WLAN-Wahl (nur Standardbibliothek) |
+| `image/files/voiceproc-access.sh` | Service-Zugang über `voiceproc-access.txt` |
+
+Das Image-System ist vom SHACK-SERVER-Image übernommen.
 
 ### Installation auf einem bestehenden Pi
 
@@ -94,7 +124,7 @@ cd MIC-VOICE-PROCESSOR
 sudo ./deploy/install.sh
 ```
 
-Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert alles nach `/opt/voiceproc` und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>/` erreichbar.
+Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert alles nach `/opt/voiceproc` und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>:8080/` erreichbar.
 
 - Einstellungen: `/etc/default/voiceproc` (Gerät, Eingangskanal, Blockgrösse, Port), danach `sudo systemctl restart voiceproc`
 - Beim **Scarlett Solo 4. Gen.** ist der XLR-Eingang Kanal **2** (Voreinstellung), beim Solo 3. Gen. Kanal 1.
@@ -116,7 +146,7 @@ python3 -m tests.test_dsp                        # Offline-Tests der Kette
 - [x] Weboberfläche mit Farbschemata
 - [x] Audio-Kette, Webserver mit WebSocket, Presets mit Speicherung
 - [x] systemd-Dienst und Installationsskript
-- [x] Fertiges SD-Karten-Image über GitHub Actions
+- [x] Fertiges SD-Karten-Image mit WLAN-Einrichtung per Hotspot
 - [ ] Test auf dem Pi mit Scarlett Solo und FTDX10, Feinabstimmung der Presets
 - [ ] Optional: schreibgeschütztes Dateisystem, Hotspot-Modus, Taster für Preset/Bypass
 
