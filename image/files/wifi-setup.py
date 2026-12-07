@@ -43,7 +43,8 @@ APP_HOST = os.environ.get("VOICEPROC_HOST", "voiceproc")
 
 # seconds
 WAIT_NO_PROFILE = 90        # first boot without any Wi-Fi: hotspot soon
-WAIT_WITH_PROFILE = 600     # saved Wi-Fi: give the router time after a power cut
+WAIT_WITH_PROFILE = 180     # saved Wi-Fi: give the router time after a power cut
+LOST_AFTER = 180            # Wi-Fi gone this long while running -> hotspot again
 RETRY_IDLE = 300            # hotspot unused this long -> try the saved Wi-Fi again
 RETRY_WAIT = 60
 
@@ -57,8 +58,32 @@ COUNTRIES = [
 ]
 
 
+BOOT_LOG = [d + "/voiceproc-log.txt" for d in ("/boot/firmware", "/boot")]
+BOOT_LOG_MAX = 256 * 1024
+
+
 def log(message):
+    """Ins Journal und zusätzlich auf die Boot-Partition (am PC lesbar)."""
     print(message, flush=True)
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n"
+    for path in BOOT_LOG:
+        if not os.path.isdir(os.path.dirname(path)):
+            continue
+        try:
+            if os.path.exists(path) and os.path.getsize(path) > BOOT_LOG_MAX:
+                os.replace(path, path + ".old")
+            with open(path, "a") as f:
+                f.write(line)
+        except OSError:
+            pass
+        break
+
+
+def log_status(prefix=""):
+    code, out, _ = nmcli("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device")
+    ip = run(["hostname", "-I"])[1] or "-"
+    sig = run(["iw", "dev", IFACE, "link"])[1].replace("\n", " | ")[:200]
+    log(f"{prefix}IP: {ip} | Geräte: {out.replace(chr(10), ' ; ')} | {sig}")
 
 
 def run(args, timeout=60):
@@ -209,12 +234,33 @@ def join(ssid, password, hidden):
     if hidden:
         args += ["hidden", "yes"]
     code, out, err = nmcli(*args, timeout=90)
+    log(f"nmcli connect: code {code} {out} {err}".strip())
 
     created = [p for p in saved_wifi_profiles() if p not in before]
 
+    if not (code == 0 and wait_online(30)) and password:
+        # WPA2/WPA3-Mischbetrieb: der WLAN-Chip von Zero 2 W / Pi 3 scheitert
+        # oft an WPA3 (SAE) - zweiter Versuch fest mit WPA2-PSK
+        for profile in created:
+            nmcli("connection", "delete", profile)
+        log("zweiter Versuch mit WPA2-PSK")
+        con = f"wifi-{ssid}"[:60]
+        nmcli("connection", "delete", con)
+        add = ["connection", "add", "type", "wifi", "con-name", con, "ifname", IFACE, "ssid", ssid,
+               "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password,
+               "802-11-wireless.powersave", "2"]
+        if hidden:
+            add += ["802-11-wireless.hidden", "yes"]
+        c2, o2, e2 = nmcli(*add)
+        if c2 == 0:
+            code, out, err = nmcli("--wait", "60", "connection", "up", con, timeout=90)
+            log(f"nmcli up (WPA2): code {code} {out} {err}".strip())
+        created = [p for p in saved_wifi_profiles() if p not in before]
+
     if code == 0 and wait_online(30):
         for profile in created or [ssid]:
-            nmcli("connection", "modify", profile, "connection.autoconnect-retries", "0")
+            nmcli("connection", "modify", profile, "connection.autoconnect-retries", "0",
+                  "802-11-wireless.powersave", "2")
         return True, ""
 
     for profile in created:
@@ -375,20 +421,63 @@ class Portal:
 # Main
 # ------------------------------------------------------------------
 
+def watch():
+    """Läuft, solange das Netz da ist. Kehrt zurück, wenn es LOST_AFTER
+    Sekunden lang weg war - dann öffnet main() den Hotspot wieder."""
+    log_status("online - ")
+    gone_since = None
+    last_status = time.time()
+    while True:
+        time.sleep(15)
+        if online():
+            gone_since = None
+            if time.time() - last_status > 3600:
+                log_status("online - ")
+                last_status = time.time()
+            continue
+        if gone_since is None:
+            gone_since = time.time()
+            log_status("Netz weg - ")
+        elif time.time() - gone_since > LOST_AFTER:
+            log("Netz seit 3 Minuten weg - Hotspot wieder an")
+            return
+
+
 def main():
 
     if not has_wifi_device():
         log(f"No Wi-Fi device {IFACE} - nothing to do")
         return 0
 
+    log(f"Start (Image {read_image_version()})")
     profiles = saved_wifi_profiles()
     wait = WAIT_WITH_PROFILE if profiles else WAIT_NO_PROFILE
     log(f"Waiting up to {wait} s for a network (saved Wi-Fi: {', '.join(profiles) or 'none'}) ...")
 
     if wait_online(wait):
         log("Network is up - no hotspot needed")
-        return 0
+        watch()
+    else:
+        log_status("kein Netz - ")
 
+    while True:
+        hotspot_loop()
+        watch()
+
+
+def read_image_version():
+    try:
+        with open("/etc/voiceproc-image") as f:
+            for line in f:
+                if line.startswith("VOICEPROC_IMAGE_VERSION="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "?"
+
+
+def hotspot_loop():
+    """Hotspot + Einrichtungsseite, bis das Netz da ist."""
     error = ""
     country = current_country() or "CH"
 
@@ -426,7 +515,7 @@ def main():
                 log("Network came up (cable?) - hotspot stops")
                 portal.close()
                 stop_hotspot()
-                return 0
+                return
             if request is None and hotspot_has_clients():
                 portal.last_activity = time.time()
             if (request is None and saved_wifi_profiles()
@@ -441,7 +530,7 @@ def main():
             log("Hotspot unused - trying the saved Wi-Fi again")
             if wait_online(RETRY_WAIT):
                 log("Network is up")
-                return 0
+                return
             continue
 
         country = request["country"]
@@ -451,7 +540,7 @@ def main():
 
         if ok:
             log(f"Connected to '{request['ssid']}'")
-            return 0
+            return
 
         error = f"{request['ssid']}: {message}"
         log(f"Failed: {error}")

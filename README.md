@@ -86,7 +86,11 @@ Unter [**Releases**](https://github.com/cgraf63/MIC-VOICE-PROCESSOR/releases) li
 
 **Ohne WLAN (portabel, Fieldday):** Ist kein bekanntes WLAN erreichbar, bleibt der Hotspot **VOICEPROC-Setup** offen. Die Audio-Verarbeitung läuft in jedem Fall weiter. Über den Hotspot erreichst du die Oberfläche direkt unter `http://10.42.0.1:8080/`, die Einrichtungsseite verlinkt sie auch. Solange ein Handy mit dem Hotspot verbunden ist, bleibt er stehen.
 
-**Verhalten später:** Der Hotspot öffnet nur, wenn gar kein Netzwerk da ist. Mit gespeichertem WLAN wartet er 10 Minuten, etwa weil der Router nach einem Stromausfall noch startet. Solange niemand den Hotspot benutzt, versucht er alle 5 Minuten das gespeicherte WLAN erneut.
+**Verhalten später:** Der Hotspot öffnet nur, wenn kein Netzwerk da ist. Mit gespeichertem WLAN wartet der Pi nach dem Start 3 Minuten, etwa weil der Router nach einem Stromausfall noch startet. Fällt das WLAN im Betrieb länger als 3 Minuten aus, öffnet der Hotspot wieder. Solange niemand den Hotspot benutzt, versucht der Pi alle 5 Minuten das gespeicherte WLAN erneut.
+
+**Fehlersuche ohne Bildschirm:** Die WLAN-Einrichtung schreibt ein Protokoll auf die Boot-Partition: `voiceproc-log.txt`. Die Karte in den PC stecken und die Datei öffnen. Darin stehen die Verbindungsversuche, die IP-Adresse und die Signalstärke.
+
+**Zero 2 W:** Er kann nur **2,4 GHz**. Das Stromsparen des WLAN-Chips ist im Image abgeschaltet. Scheitert die Verbindung bei Routern im WPA2/WPA3-Mischbetrieb, versucht es die Einrichtung automatisch ein zweites Mal mit WPA2.
 
 **Service-Zugang (SSH):** SSH ist ausgeschaltet. Für den Zugang legst du auf der Boot-Partition (`bootfs`) eine Textdatei `voiceproc-access.txt` an:
 
