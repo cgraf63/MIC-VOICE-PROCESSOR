@@ -33,8 +33,11 @@ header{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:2
 .seg button.on{background:var(--lime);color:var(--ink);box-shadow:0 0 18px var(--limeGlow)}
 .btn{background:transparent;border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px;letter-spacing:.06em}
 .btn:hover{border-color:var(--lime2)}
-.btn.bypass{border-color:var(--red);color:var(--red);border-radius:22px;padding:10px 20px;font-family:var(--disp);letter-spacing:.14em}
-.btn.bypass.on{background:var(--red);color:#1a0303;box-shadow:0 0 22px rgba(255,77,77,.45)}
+.btn.bypass{border-color:var(--line2);color:var(--mute);border-radius:22px;padding:10px 20px;font-family:var(--disp);letter-spacing:.14em}
+.btn.bypass:hover{border-color:var(--red);color:var(--red)}
+.btn.bypass.on{background:var(--red);border-color:var(--red);color:#1a0303;box-shadow:0 0 22px rgba(255,77,77,.45)}
+@media (prefers-reduced-motion:no-preference){.btn.bypass.on{animation:bpulse 1.6s ease-in-out infinite}}
+@keyframes bpulse{0%,100%{box-shadow:0 0 22px rgba(255,77,77,.55)}50%{box-shadow:0 0 4px rgba(255,77,77,.15)}}
 .chip{font-family:var(--disp);font-weight:700;font-size:10.5px;letter-spacing:.16em;padding:6px 10px;border-radius:6px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
 .chip.live{background:var(--lime);border-color:var(--lime);color:var(--ink);box-shadow:0 0 14px var(--limeGlow)}
 .chip.demo{border-color:var(--amber);color:var(--amber)}
@@ -332,7 +335,10 @@ document.getElementById('saveBtn').onclick = e => {
 };
 document.getElementById('bypassBtn').onclick = () => { state.bypass = !state.bypass; send({type:'set', path:'bypass', value:state.bypass}); renderBypass(); };
 function renderBypass(){
-  document.getElementById('bypassBtn').classList.toggle('on', state.bypass);
+  const bb = document.getElementById('bypassBtn');
+  bb.classList.toggle('on', state.bypass);
+  bb.textContent = state.bypass ? 'BYPASS AKTIV' : 'BYPASS';
+  bb.title = state.bypass ? 'Bearbeitung ist aus – tippen zum Einschalten' : 'Bearbeitung überbrücken (Originalsignal)';
   document.getElementById('bypassMark').style.display = state.bypass ? 'flex' : 'none';
 }
 document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
