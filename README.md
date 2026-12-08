@@ -2,7 +2,7 @@
 
 Sprachprozessor für den Amateurfunk auf Basis eines Raspberry Pi: Noise Gate, EQ, Kompressor, De-Esser und Limiter mit Spektrum-Anzeige. Bedient wird er über eine Weboberfläche im Stil des Shack-Servers.
 
-![Farbvarianten](docs/farbvarianten.png)
+![VOICE PROC im Betrieb: Pi Zero 2 W mit Scarlett Solo, Preset DX](docs/screenshot.png)
 
 ## Signalweg
 
@@ -41,6 +41,10 @@ Am FTDX10 den internen Sprachprozessor und den Mikrofon-EQ ausschalten. Den ALC 
 - Pegel- und Gain-Reduktions-Anzeigen, Presets DX, RAGCHEW und CONTEST, Bypass
 - Farbschemata: Lime, Petrol, Orange, Pink (auch per URL `#theme=petrol`)
 - Ohne Backend läuft die Seite im **DEMO**-Modus mit simulierter Stimme.
+
+Farbschemata Lime, Petrol, Orange und Pink:
+
+![Farbvarianten](docs/farbvarianten.png)
 
 ### WebSocket-Protokoll (`/ws`, JSON)
 
