@@ -46,6 +46,16 @@ Farbschemata Lime, Petrol, Orange und Pink:
 
 ![Farbvarianten](docs/farbvarianten.png)
 
+### System, Update und Ausschalten
+
+Das Feld **SYSTEM** unten auf der Seite zeigt:
+- **CPU, RAM und Temperatur** des Pi, alle 2 Sekunden aktualisiert
+- **Stromversorgung**: Meldet der Pi Unterspannung, ist das Netzteil zu schwach. Das ist die häufigste Ursache für xruns.
+- **Software-Update** wie beim SHACK-SERVER: *Prüfen* holt die Liste neuer Änderungen von GitHub, *Jetzt aktualisieren* spielt sie ein, prüft die neue Version mit den Tests und startet den Dienst neu. Schlagen die Tests fehl, bleibt die alte Version. Die Seite lädt danach von selbst neu. Protokoll: `/var/lib/voiceproc/update.log`.
+- **Neustart und Ausschalten**, jeweils mit zweitem Tippen zur Bestätigung. Vor dem Ausstecken immer ausschalten, das schont die SD-Karte.
+
+Dafür ist `/opt/voiceproc` eine Git-Kopie dieses Repos. Eine sudo-Regel (`deploy/sudoers-voiceproc`) erlaubt dem Dienst genau drei Befehle: `systemctl reboot`, `systemctl poweroff` und das Starten von `voiceproc-update.service`.
+
 ### WebSocket-Protokoll (`/ws`, JSON)
 
 Server → Client
@@ -132,7 +142,7 @@ cd MIC-VOICE-PROCESSOR
 sudo ./deploy/install.sh
 ```
 
-Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, kopiert alles nach `/opt/voiceproc` und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>:8080/` erreichbar.
+Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, legt in `/opt/voiceproc` eine Git-Kopie an (für das Update aus der Oberfläche), richtet Dienste und sudo-Regel ein und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>:8080/` erreichbar.
 
 - Einstellungen: `/etc/default/voiceproc` (Gerät, Eingangskanal, Blockgrösse, Port), danach `sudo systemctl restart voiceproc`
 - Beim **Scarlett Solo 4. Gen.** ist der XLR-Eingang Kanal **2** (Voreinstellung), beim Solo 3. Gen. Kanal 1.
@@ -155,6 +165,7 @@ python3 -m tests.test_dsp                        # Offline-Tests der Kette
 - [x] Audio-Kette, Webserver mit WebSocket, Presets mit Speicherung
 - [x] systemd-Dienst und Installationsskript
 - [x] Fertiges SD-Karten-Image mit WLAN-Einrichtung per Hotspot
+- [x] Systemanzeige (CPU, RAM, Temperatur, Unterspannung), Software-Update, Neustart/Ausschalten
 - [ ] Test auf dem Pi mit Scarlett Solo und FTDX10, Feinabstimmung der Presets
 - [ ] Optional: schreibgeschütztes Dateisystem, Hotspot-Modus, Taster für Preset/Bypass
 

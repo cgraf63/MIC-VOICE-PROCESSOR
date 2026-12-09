@@ -39,39 +39,16 @@ printf '#!/bin/sh\nexit 101\n' >/usr/sbin/policy-rc.d
 chmod 755 /usr/sbin/policy-rc.d
 
 
-step "Systempakete"
+step "Voice-Prozessor (deploy/install.sh --image)"
 apt-get update
-apt-get install -y --no-install-recommends \
-    python3 python3-numpy python3-scipy python3-cffi python3-venv python3-pip \
-    libportaudio2 alsa-utils avahi-daemon curl ca-certificates iw rfkill
+apt-get install -y --no-install-recommends git iw rfkill
+VOICEPROC_REMOTE="${VOICEPROC_REMOTE:-https://github.com/cgraf63/MIC-VOICE-PROCESSOR.git}" \
+    bash "$FILES/app/deploy/install.sh" --image
 
 
-step "Dienstbenutzer $APP_USER"
-if ! id "$APP_USER" >/dev/null 2>&1; then
-    useradd --system --home /var/lib/voiceproc --shell /usr/sbin/nologin \
-        --comment "MIC VOICE PROCESSOR" "$APP_USER"
-fi
-usermod -aG audio "$APP_USER"
-install -d -o "$APP_USER" -g "$APP_USER" /var/lib/voiceproc
-id "$APP_USER"
-
-
-step "Voice-Prozessor nach $APP"
-rm -rf "$APP"
-install -d "$APP"
-cp -r "$FILES/app/backend" "$FILES/app/web" "$APP/"
-python3 -m venv --system-site-packages "$APP/venv"
-"$APP/venv/bin/pip" install --no-cache-dir --disable-pip-version-check sounddevice
-"$APP/venv/bin/python" -c "import numpy, scipy, sounddevice; print('numpy', numpy.__version__, 'scipy', scipy.__version__, 'sounddevice', sounddevice.__version__)"
-install -m 644 "$FILES/app/deploy/voiceproc.service" /etc/systemd/system/voiceproc.service
-install -m 644 "$FILES/app/deploy/voiceproc.default" /etc/default/voiceproc
-ln -sf /etc/systemd/system/voiceproc.service /etc/systemd/system/multi-user.target.wants/voiceproc.service
-
-
-step "Tests + Probelauf"
-(cd "$APP/backend" && "$APP/venv/bin/python" -m tests.test_dsp)
-(cd "$APP/backend" && exec "$APP/venv/bin/python" -m voiceproc --simulate --port 18080 \
-    --state /tmp/voiceproc-smoke.json --web "$APP/web") &
+step "Probelauf"
+(cd "$APP/backend" && exec runuser -u "$APP_USER" -- "$APP/venv/bin/python" -m voiceproc --simulate --port 18080 \
+    --state /tmp/voiceproc-smoke.json) &
 smoke=$!
 ok=0
 for _ in $(seq 1 40); do

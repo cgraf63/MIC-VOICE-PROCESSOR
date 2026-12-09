@@ -11,13 +11,15 @@
 # On x86 also qemu-user-static (binfmt with the "F" flag), see the
 # GitHub workflow. On an arm64 machine (e.g. a Pi 5) it runs natively.
 #
-#   sudo ./image/build.sh [--version 1.0.0] [--base URL|FILE]
+#   sudo ./image/build.sh [--version 1.0.0] [--app URL|PFAD] [--branch main] [--base URL|FILE]
 # ============================================================
 
 set -Eeuo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_SRC="$(cd "$HERE/.." && pwd)"
+APP="${APP_REPO:-}"
+APP_BRANCH="${APP_BRANCH:-main}"
 
 VERSION="${IMAGE_VERSION:-$(date -u +%Y.%m.%d)}"
 BASE="${BASE_IMAGE:-https://downloads.raspberrypi.com/raspios_lite_arm64_latest}"
@@ -29,6 +31,8 @@ HEADROOM_MB=300       # free space left in the shrunk image (first boot, logs)
 while [ $# -gt 0 ]; do
     case "$1" in
         --version) VERSION="${2:?}"; shift ;;
+        --app)     APP="${2:?}"; shift ;;
+        --branch)  APP_BRANCH="${2:?}"; shift ;;
         --base)    BASE="${2:?}"; shift ;;
         *) echo "unknown option $1"; exit 1 ;;
     esac
@@ -149,10 +153,18 @@ cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf"
 
 rm -rf "$ROOT/tmp/voiceproc-image"
 cp -r "$HERE/files" "$ROOT/tmp/voiceproc-image"
-mkdir -p "$ROOT/tmp/voiceproc-image/app"
-cp -r "$APP_SRC/backend" "$APP_SRC/web" "$APP_SRC/deploy" "$ROOT/tmp/voiceproc-image/app/"
-find "$ROOT/tmp/voiceproc-image" -name __pycache__ -prune -exec rm -rf {} +
-APP_COMMIT="$(git -c safe.directory="$APP_SRC" -C "$APP_SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+# Voice-Prozessor als Git-Kopie: lokales Repo (dieser Ordner) oder APP_REPO/--app
+if [ -z "$APP" ]; then
+    if git -c safe.directory='*' -C "$APP_SRC" rev-parse HEAD >/dev/null 2>&1 && [ -d "$APP_SRC/backend" ]; then
+        APP="file://$APP_SRC"
+    else
+        APP="https://github.com/cgraf63/MIC-VOICE-PROCESSOR.git"
+    fi
+fi
+echo "Voice-Prozessor: $APP ($APP_BRANCH)"
+git -c safe.directory='*' clone --quiet --depth 50 --branch "$APP_BRANCH" "$APP" "$ROOT/tmp/voiceproc-image/app" 2>/dev/null \
+    || git -c safe.directory='*' clone --quiet --depth 50 "$APP" "$ROOT/tmp/voiceproc-image/app"
+APP_COMMIT="$(git -C "$ROOT/tmp/voiceproc-image/app" rev-parse --short HEAD)"
 
 chroot "$ROOT" /usr/bin/env -i \
     IMAGE_VERSION="$VERSION" APP_COMMIT="$APP_COMMIT" \

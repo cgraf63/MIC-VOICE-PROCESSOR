@@ -1,0 +1,9 @@
+[Unit]
+Description=MIC VOICE PROCESSOR Software-Update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/voiceproc-update
+TimeoutStartSec=20min
