@@ -85,7 +85,7 @@ Die Regelgrössen werden pro Block berechnet und innerhalb des Blocks interpolie
 
 ## Fertiges Image (empfohlen)
 
-Unter [**Releases**](https://github.com/cgraf63/MIC-VOICE-PROCESSOR/releases) liegt ein fertiges Image `voiceproc-<version>-arm64.img.xz` auf Basis von Raspberry Pi OS Lite (64 Bit). Es läuft auf Pi Zero 2 W, 3, 4 und 5.
+Das fertige Image `voiceproc-<version>-arm64.img.xz` basiert auf Raspberry Pi OS Lite (64 Bit) und läuft auf Pi Zero 2 W, 3, 4 und 5.
 
 ### Erster Start
 
@@ -115,24 +115,7 @@ password=MeinGeheimnis123
 
 Beim nächsten Start legt der Pi den Benutzer an (mit sudo), schaltet SSH ein und löscht die Datei wieder. Danach: `ssh admin@voiceproc.local`.
 
-### Image bauen
-
-GitHub: **Actions → Image bauen → Run workflow**, die Version ist optional, z. B. `0.2.0`. Nach etwa 20–40 Minuten liegt das Image im Release **v<version>**, zusammen mit einer `.sha256`- und einer `.info.txt`-Datei. Ein Tag `v0.2.0` löst den Bau ebenfalls aus.
-
-Lokal unter Linux (root; auf x86 zusätzlich `qemu-user-static`):
-
-```bash
-sudo ./image/build.sh --version 0.2.0
-```
-
-| Datei | Zweck |
-|---|---|
-| `image/build.sh` | Basis-Image laden, vergrössern, im chroot anpassen, verkleinern, mit xz packen |
-| `image/files/customize.sh` | läuft im Image: Pakete, Benutzer, Voice-Prozessor, Tests, Dienste |
-| `image/files/wifi-setup.py` | Hotspot und Captive Portal für die WLAN-Wahl (nur Standardbibliothek) |
-| `image/files/voiceproc-access.sh` | Service-Zugang über `voiceproc-access.txt` |
-
-Das Image-System ist vom SHACK-SERVER-Image übernommen.
+Das Image wird in einem separaten, privaten Repo gebaut. Es klont dieses Repo nach `/opt/voiceproc` und installiert über `deploy/install.sh --image`. Spätere Updates kommen deshalb direkt über **SYSTEM → Software-Update** in der Oberfläche.
 
 ### Installation auf einem bestehenden Pi
 
@@ -164,7 +147,7 @@ python3 -m tests.test_dsp                        # Offline-Tests der Kette
 - [x] Weboberfläche mit Farbschemata
 - [x] Audio-Kette, Webserver mit WebSocket, Presets mit Speicherung
 - [x] systemd-Dienst und Installationsskript
-- [x] Fertiges SD-Karten-Image mit WLAN-Einrichtung per Hotspot
+- [x] Fertiges SD-Karten-Image mit WLAN-Einrichtung per Hotspot (separates Repo)
 - [x] Systemanzeige (CPU, RAM, Temperatur, Unterspannung), Software-Update, Neustart/Ausschalten
 - [ ] Test auf dem Pi mit Scarlett Solo und FTDX10, Feinabstimmung der Presets
 - [ ] Optional: schreibgeschütztes Dateisystem, Hotspot-Modus, Taster für Preset/Bypass
