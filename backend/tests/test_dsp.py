@@ -1,4 +1,4 @@
-"""Offline-Tests der DSP-Kette.  Aufruf:  python3 -m tests.test_dsp  (im Ordner backend)"""
+"""Offline tests of the DSP chain.  Run:  python3 -m tests.test_dsp  (in the backend folder)"""
 import math
 import time
 
@@ -66,7 +66,7 @@ def test_bypass_is_transparent():
     c._dirty = True
     x = 0.1 * np.random.default_rng(1).standard_normal(FS // 2)
     y = run(c, x)
-    # gleiche Laufzeit: genau ein Block Verzögerung
+    # same latency: exactly one block of delay
     assert np.allclose(y[N:], x[:len(y) - N].astype(np.float32), atol=1e-6)
 
 
@@ -77,7 +77,7 @@ def test_apply_set_and_sanitize():
     assert apply_set(s, "bypass", 1) is True
     try:
         apply_set(s, "__class__", 1)
-        raise AssertionError("hätte abgelehnt werden müssen")
+        raise AssertionError("should have been rejected")
     except ValueError:
         pass
 
@@ -95,8 +95,8 @@ def test_speech_and_speed():
     spec = c.spectrum()
     assert len(spec["pre"]) == 256 and np.isfinite(spec["post"]).all()
     rt = dt / 10.0
-    print(f"  Sim-Eingang Spitze {db(peak):.1f} dBFS, Rechenzeit {rt*100:.2f} % Echtzeit "
-          f"({dt/blocks*1e6:.0f} µs pro Block à {N})")
+    print(f"  sim input peak {db(peak):.1f} dBFS, CPU time {rt*100:.2f} % of real time "
+          f"({dt/blocks*1e6:.0f} µs per block of {N})")
 
 
 if __name__ == "__main__":

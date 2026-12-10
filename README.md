@@ -1,157 +1,171 @@
 # MIC VOICE PROCESSOR
 
-Sprachprozessor für den Amateurfunk auf Basis eines Raspberry Pi: Noise Gate, EQ, Kompressor, De-Esser und Limiter mit Spektrum-Anzeige. Bedient wird er über eine Weboberfläche im Stil des Shack-Servers.
+Voice processor for amateur radio on a Raspberry Pi: noise gate, EQ, compressor, de-esser and limiter with a spectrum display. It is operated from a web UI in the style of the SHACK-SERVER.
 
-![VOICE PROC im Betrieb: Pi Zero 2 W mit Scarlett Solo, Preset DX](docs/screenshot.png)
+![VOICE PROC in operation: Pi Zero 2 W with Scarlett Solo, preset DX](docs/screenshot.png)
 
-## Signalweg
+**Quick start (PDF):** [English](docs/quickstart/VOICE-PROC_QuickStart_EN.pdf) · [Deutsch](docs/quickstart/VOICE-PROC_Kurzanleitung_DE.pdf)
+
+## Signal path
 
 ```
-ATR1300x ──XLR──> Scarlett Solo (Mic-In) ──USB──> Raspberry Pi (DSP-Kette)
+ATR1300x ──XLR──> Scarlett Solo (mic in) ──USB──> Raspberry Pi (DSP chain)
                                                         │
-FTDX10 MIC <── bestehender Adapter <── Abschwächer −30…−40 dB <── Scarlett Line-Out 6,3 mm
+FTDX10 MIC <── existing adapter <── attenuator −30…−40 dB <── Scarlett line out 6.3 mm
 ```
 
-- Die PTT läuft unverändert über den Fussschalter direkt am FTDX10. Der Pi hat keine Verbindung zum Transceiver.
-- Der USB-Anschluss des FTDX10 bleibt frei für den PC.
-- Notfall-Bypass: Das Mikrofon direkt in den Adapter stecken.
+- PTT stays on the foot switch, straight to the FTDX10. The Pi has no connection to the transceiver.
+- The USB port of the FTDX10 stays free for the PC.
+- Emergency bypass: plug the microphone straight into the adapter.
 
 ## Hardware
 
-- Raspberry Pi 4 (oder Zero 2 W ohne Display, Bedienung per Browser)
-- Focusrite Scarlett Solo (4. Generation): **Direct Monitor AUS, 48V AUS, Air AUS**
-- Abschwächer: 4,7 kΩ in Reihe, 100 Ω gegen Masse (≈ −34 dB)
-- Optional ein 1:1-Trenntrafo gegen Brummen, Ferrite auf allen Kabeln
+- Raspberry Pi Zero 2 W, 3, 4 or 5 (operated from a browser, no display needed)
+- Focusrite Scarlett Solo (4th gen): **Direct Monitor OFF, 48V OFF, Air OFF**; microphone on **input 2** (XLR)
+- Attenuator: 4.7 kΩ in series, 100 Ω to ground (≈ −34 dB)
+- Optional: a 1:1 isolation transformer against hum, ferrites on all cables
+- Pi Zero 2 W: Scarlett via a micro-USB **OTG** adapter on the **USB** socket (not PWR), power supply 5 V / 2.5 A
 
-## Kette und Startwerte (SSB)
+## Chain and starting values (SSB)
 
-| Modul | Werte |
+| Module | Values |
 |---|---|
-| Gate | Threshold −45 dB, Hold 150 ms, Release 200 ms, Range −25 dB |
-| EQ | Hochpass 120 Hz · −4 dB bei 250 Hz · +3 dB bei 2 kHz · Tiefpass 2,9 kHz |
-| Kompressor | Ratio 4:1–6:1, 6–10 dB Gain-Reduktion, Attack 5 ms, Release 100 ms |
-| De-Esser | 3 kHz, 2–4 dB |
+| Gate | threshold −45 dB, hold 150 ms, release 200 ms, range −25 dB |
+| EQ | high-pass 120 Hz · −4 dB at 250 Hz · +3 dB at 2 kHz · low-pass 2.9 kHz |
+| Compressor | ratio 4:1–6:1, 6–10 dB gain reduction, attack 5 ms, release 100 ms |
+| De-esser | 3 kHz, 2–4 dB |
 | Limiter | −1 dBFS |
 
-Am FTDX10 den internen Sprachprozessor und den Mikrofon-EQ ausschalten. Den ALC nur leicht ausschlagen lassen.
+On the FTDX10, switch off the internal speech processor and the mic EQ. Let the ALC move only slightly.
 
-## Weboberfläche (`web/index.html`)
+## Web UI (`web/index.html`)
 
-- Spektrum von 0 bis 4 kHz (vor und nach der Bearbeitung), EQ-Punkte zum Ziehen, Mausrad ändert Q
-- Pegel- und Gain-Reduktions-Anzeigen, Presets DX, RAGCHEW und CONTEST, Bypass
-- Farbschemata: Lime, Petrol, Orange, Pink (auch per URL `#theme=petrol`)
-- Ohne Backend läuft die Seite im **DEMO**-Modus mit simulierter Stimme.
+- Spectrum 0 to 4 kHz (before and after processing), drag the EQ points, scroll wheel changes Q
+- Level and gain reduction meters, presets DX, RAGCHEW and CONTEST, bypass
+- Colour themes lime, petrol, orange and pink (also via URL, e.g. `#theme=petrol`)
+- Without a backend the page runs in **DEMO** mode with a simulated voice.
 
-Farbschemata Lime, Petrol, Orange und Pink:
+![Colour themes](docs/color-themes.png)
 
-![Farbvarianten](docs/farbvarianten.png)
+### System, update and shutdown
 
-### System, Update und Ausschalten
+The **SYSTEM** panel at the bottom of the page shows:
+- **CPU, RAM and temperature** of the Pi, refreshed every 2 seconds
+- **Power supply**: if the Pi reports undervoltage, the power supply is too weak – the most common cause of xruns.
+- **Software update** as on the SHACK-SERVER: *CHECK* fetches the list of new changes from GitHub, *UPDATE NOW* installs them, tests the new version and restarts the service. If the tests fail, the old version stays. The page then reloads by itself. Log: `/var/lib/voiceproc/update.log`.
+- **Reboot and shut down**, each confirmed by a second tap. Always shut down before unplugging – it protects the SD card.
 
-Das Feld **SYSTEM** unten auf der Seite zeigt:
-- **CPU, RAM und Temperatur** des Pi, alle 2 Sekunden aktualisiert
-- **Stromversorgung**: Meldet der Pi Unterspannung, ist das Netzteil zu schwach. Das ist die häufigste Ursache für xruns.
-- **Software-Update** wie beim SHACK-SERVER: *Prüfen* holt die Liste neuer Änderungen von GitHub, *Jetzt aktualisieren* spielt sie ein, prüft die neue Version mit den Tests und startet den Dienst neu. Schlagen die Tests fehl, bleibt die alte Version. Die Seite lädt danach von selbst neu. Protokoll: `/var/lib/voiceproc/update.log`.
-- **Neustart und Ausschalten**, jeweils mit zweitem Tippen zur Bestätigung. Vor dem Ausstecken immer ausschalten, das schont die SD-Karte.
+For this, `/opt/voiceproc` is a git checkout of this repo. A sudo rule (`deploy/sudoers-voiceproc`) allows the service exactly three commands: `systemctl reboot`, `systemctl poweroff` and starting `voiceproc-update.service`.
 
-Dafür ist `/opt/voiceproc` eine Git-Kopie dieses Repos. Eine sudo-Regel (`deploy/sudoers-voiceproc`) erlaubt dem Dienst genau drei Befehle: `systemctl reboot`, `systemctl poweroff` und das Starten von `voiceproc-update.service`.
+### WebSocket protocol (`/ws`, JSON)
 
-### WebSocket-Protokoll (`/ws`, JSON)
+Server → client
+- `{type:"state", state:{...}, presets:[...], preset, info}`
+- `{type:"meters", in, out, gate, comp, deess, limit, xruns, mode, device}`
+- `{type:"spectrum", pre:[256], post:[256]}`: values in dB, bins linear from 0 to 4000 Hz
+- `{type:"sys", cpu, mem_used, mem_total, temp, power, uptime}`
+- `{type:"update", ...}`, `{type:"notice", ok, message}`
 
-Server → Client
-- `{type:"state", state:{...}}`
-- `{type:"meters", in, out, gate, comp, deess, limit}`
-- `{type:"spectrum", pre:[256], post:[256]}`: Werte in dB, Bins linear von 0 bis 4000 Hz
-
-Client → Server
+Client → server
 - `{type:"set", path:"comp.thr", value:-26}`
 - `{type:"preset", index:1}`
 - `{type:"save", index:1, state:{...}}`
+- `{type:"update_check"}`, `{type:"update_run"}`, `{type:"power", action:"reboot"|"poweroff"}`
 - `{type:"hello"}`
 
 ## Backend (`backend/`)
 
-Das Backend ist ein einziges Python-Programm. Die Audio-Kette rechnet mit numpy/scipy, Webserver und WebSocket nutzen nur die Standardbibliothek, die Soundkarte läuft über `sounddevice` (PortAudio).
+The backend is a single Python program. The audio chain uses numpy/scipy, the web server and WebSocket use only the standard library, the sound card runs via `sounddevice` (PortAudio).
 
-| Stufe | Umsetzung |
+| Stage | Implementation |
 |---|---|
-| Noise Gate | Spitzenwert-Detektor auf dem Eingang, Hold, Attack/Release, Range |
-| EQ | RBJ-Biquads: HPF und LPF mit 24 dB/Okt, 3 Glocken, genau wie die Kurve in der GUI |
-| Kompressor | RMS-Detektor, 6 dB Soft-Knee, Attack/Release, Makeup |
-| De-Esser | Split-Band: Der Bandpass-Anteil um die gewählte Frequenz wird dynamisch abgesenkt |
-| Limiter | Decke −1 dBFS mit 1 Block Vorschau, danach eine harte Sicherheitsgrenze |
+| Noise gate | peak detector on the input, hold, attack/release, range |
+| EQ | RBJ biquads: HPF and LPF at 24 dB/oct, 3 peaking bands, exactly like the curve in the UI |
+| Compressor | RMS detector, 6 dB soft knee, attack/release, make-up |
+| De-esser | split band: the band-pass part around the chosen frequency is reduced dynamically |
+| Limiter | ceiling −1 dBFS with one block of look-ahead, then a hard safety clip |
 
-Die Regelgrössen werden pro Block berechnet und innerhalb des Blocks interpoliert. Bei Block 256 (48 kHz) beträgt die Laufzeit der Kette etwa 2 Blöcke (≈ 11 ms), dazu kommt der Puffer der Soundkarte. Bypass hat dieselbe Laufzeit, deshalb klickt das Umschalten nicht.
+Control values are computed per block and interpolated within the block. At block 256 (48 kHz) the chain adds about 2 blocks (≈ 11 ms), plus the sound card buffer. Bypass has the same latency, so switching does not click.
 
-## Fertiges Image (empfohlen)
+Without a sound card the UI keeps running (status **NO AUDIO**) and the device is searched for every 5 seconds; plugging in or pulling out the Scarlett is detected.
 
-Das fertige Image `voiceproc-<version>-arm64.img.xz` basiert auf Raspberry Pi OS Lite (64 Bit) und läuft auf Pi Zero 2 W, 3, 4 und 5.
+## Ready-made image (recommended)
 
-### Erster Start
+The image `voiceproc-<version>-arm64.img.xz` is based on Raspberry Pi OS Lite (64-bit) and runs on the Pi Zero 2 W, 3, 4 and 5. It is built in a separate, private repo: it clones this repo to `/opt/voiceproc` and installs via `deploy/install.sh --image`, so later updates come straight from **SYSTEM → Software update** in the UI.
 
-1. Das Image mit dem **Raspberry Pi Imager** schreiben (*Eigenes Image verwenden*). Anpassungen im Imager sind nicht nötig, das WLAN richtest du per Hotspot ein.
-2. Die Karte einstecken, das Scarlett per USB anschliessen und den Pi einschalten. Der erste Start dauert 1–2 Minuten.
-3. Netzwerk:
-   - **Mit Kabel** (Pi 4/5) direkt weiter zu Schritt 4.
-   - **Ohne Kabel** erscheint nach etwa 1,5 Minuten das WLAN **VOICEPROC-Setup**. Mit dem Handy verbinden, die Einrichtungsseite öffnet sich (sonst `http://10.42.0.1` öffnen). Dort dein WLAN wählen, das Passwort eingeben und auf *Verbinden* tippen.
-4. Im Browser **http://voiceproc.local:8080/** öffnen.
+### First start
 
-![WLAN-Einrichtung](docs/wlan-einrichtung.png)
+1. Write the image with the **Raspberry Pi Imager** (*Use custom*). No customisation in the Imager needed – the Wi-Fi is set up via the hotspot.
+2. Insert the card, connect the Scarlett via USB and power up the Pi. The first start takes 1–2 minutes.
+3. Network:
+   - **With a cable** (Pi 4/5): go straight to step 4.
+   - **Without a cable**, the Wi-Fi **VOICEPROC-Setup** appears after about 1.5 minutes. Join it with your phone; the setup page opens (otherwise open `http://10.42.0.1`). Choose your Wi-Fi, enter the password and tap *Connect*.
+4. Open **http://voiceproc.local:8080/** in the browser.
 
-**Ohne WLAN (portabel, Fieldday):** Ist kein bekanntes WLAN erreichbar, bleibt der Hotspot **VOICEPROC-Setup** offen. Die Audio-Verarbeitung läuft in jedem Fall weiter. Über den Hotspot erreichst du die Oberfläche direkt unter `http://10.42.0.1:8080/`, die Einrichtungsseite verlinkt sie auch. Solange ein Handy mit dem Hotspot verbunden ist, bleibt er stehen.
+![Wi-Fi setup](docs/wifi-setup.png)
 
-**Verhalten später:** Der Hotspot öffnet nur, wenn kein Netzwerk da ist. Mit gespeichertem WLAN wartet der Pi nach dem Start 3 Minuten, etwa weil der Router nach einem Stromausfall noch startet. Fällt das WLAN im Betrieb länger als 3 Minuten aus, öffnet der Hotspot wieder. Solange niemand den Hotspot benutzt, versucht der Pi alle 5 Minuten das gespeicherte WLAN erneut.
+**Without Wi-Fi (portable, field day):** if no known Wi-Fi is in range, the hotspot **VOICEPROC-Setup** stays open. The audio processing keeps running in any case. Over the hotspot the UI is at `http://10.42.0.1:8080/`; the setup page links to it too. As long as a phone is connected to the hotspot, it stays up.
 
-**Fehlersuche ohne Bildschirm:** Die WLAN-Einrichtung schreibt ein Protokoll auf die Boot-Partition: `voiceproc-log.txt`. Die Karte in den PC stecken und die Datei öffnen. Darin stehen die Verbindungsversuche, die IP-Adresse und die Signalstärke.
+**Later on:** the hotspot only opens when there is no network. With a saved Wi-Fi the Pi waits 3 minutes after boot, e.g. while the router is still starting after a power cut. If the Wi-Fi drops for more than 3 minutes during operation, the hotspot opens again. While nobody uses the hotspot, the Pi retries the saved Wi-Fi every 5 minutes.
 
-**Zero 2 W:** Er kann nur **2,4 GHz**. Das Stromsparen des WLAN-Chips ist im Image abgeschaltet. Scheitert die Verbindung bei Routern im WPA2/WPA3-Mischbetrieb, versucht es die Einrichtung automatisch ein zweites Mal mit WPA2.
+**Troubleshooting without a screen:** the Wi-Fi setup and the service access write a log to the boot partition: `voiceproc-log.txt`. Put the card into a PC and open the file – it lists the connection attempts, the IP address and the signal strength.
 
-**Service-Zugang (SSH):** SSH ist ausgeschaltet. Für den Zugang legst du auf der Boot-Partition (`bootfs`) eine Textdatei `voiceproc-access.txt` an:
+**Zero 2 W:** it only supports **2.4 GHz**. Wi-Fi power saving is switched off in the image. If the connection fails on routers in mixed WPA2/WPA3 mode, the setup automatically tries a second time with WPA2.
+
+**Service access (SSH):** SSH is off. For access, create a text file `voiceproc-access.txt` on the boot partition (`bootfs`):
 
 ```
 user=admin
-password=MeinGeheimnis123
+password=MySecret123
 ```
 
-Beim nächsten Start legt der Pi den Benutzer an (mit sudo), schaltet SSH ein und löscht die Datei wieder. Danach: `ssh admin@voiceproc.local`.
+At the next boot the Pi creates the user (with sudo), switches SSH on and deletes the file again. Then: `ssh admin@voiceproc.local`.
 
-Das Image wird in einem separaten, privaten Repo gebaut. Es klont dieses Repo nach `/opt/voiceproc` und installiert über `deploy/install.sh --image`. Spätere Updates kommen deshalb direkt über **SYSTEM → Software-Update** in der Oberfläche.
-
-### Installation auf einem bestehenden Pi
+### Installing on an existing Pi
 
 ```bash
+sudo apt-get install -y git
 git clone https://github.com/cgraf63/MIC-VOICE-PROCESSOR.git
 cd MIC-VOICE-PROCESSOR
 sudo ./deploy/install.sh
 ```
 
-Das Skript installiert die Pakete, legt den Benutzer `voiceproc` an, legt in `/opt/voiceproc` eine Git-Kopie an (für das Update aus der Oberfläche), richtet Dienste und sudo-Regel ein und startet den Dienst. Danach ist die Oberfläche unter `http://<pi>:8080/` erreichbar.
+The script installs the packages, creates the user `voiceproc`, sets up a git checkout in `/opt/voiceproc` (for the update from the UI), installs the services and the sudo rule and starts the service. The UI is then at `http://<pi>:8080/`.
 
-- Einstellungen: `/etc/default/voiceproc` (Gerät, Eingangskanal, Blockgrösse, Port), danach `sudo systemctl restart voiceproc`
-- Beim **Scarlett Solo 4. Gen.** ist der XLR-Eingang Kanal **2** (Voreinstellung), beim Solo 3. Gen. Kanal 1.
+- Settings: `/etc/default/voiceproc` (device, input channel, block size, port), then `sudo systemctl restart voiceproc`
+- On the **Scarlett Solo 4th gen** the XLR input is channel **2** (default), on the Solo 3rd gen channel 1.
 - Log: `journalctl -u voiceproc -f`
-- Blockgrösse: `auto` wählt 128 auf Pi 4/5 und 256 auf Zero 2 W/Pi 3. Zeigt die GUI xruns an, die Blockgrösse erhöhen.
-- Empfohlen ist Raspberry Pi OS **Lite**. Läuft PipeWire/PulseAudio, belegt es die Soundkarte möglicherweise.
-- Die Schriften lädt die Seite aus dem Netz. Ohne Internet im Shack erscheinen Ersatzschriften, die Funktion ist dieselbe.
+- Block size: `auto` picks 128 on a Pi 4/5 and 256 on a Zero 2 W/Pi 3. If the UI shows xruns, increase the block size.
+- Raspberry Pi OS **Lite** is recommended. If PipeWire/PulseAudio is running, it may hold the sound card.
+- The page loads its fonts from the internet. Without internet in the shack, fallback fonts appear; everything works the same.
 
-### Ohne Soundkarte testen (PC oder Pi)
+### Testing without a sound card (PC or Pi)
 
 ```bash
 cd backend
-python3 -m voiceproc --simulate --port 8080      # synthetische Stimme, http://localhost:8080/
-python3 -m tests.test_dsp                        # Offline-Tests der Kette
+python3 -m voiceproc --simulate --port 8080      # synthetic voice, http://localhost:8080/
+python3 -m tests.test_dsp                        # offline tests of the chain
+```
+
+## Quick start PDF
+
+`docs/quickstart/quickstart.py` builds the one-page quick start in English and German (layout as for the SHACK-SERVER and YAESU-REMOTE):
+
+```bash
+python3 docs/quickstart/quickstart.py
 ```
 
 ## Status
 
-- [x] Weboberfläche mit Farbschemata
-- [x] Audio-Kette, Webserver mit WebSocket, Presets mit Speicherung
-- [x] systemd-Dienst und Installationsskript
-- [x] Fertiges SD-Karten-Image mit WLAN-Einrichtung per Hotspot (separates Repo)
-- [x] Systemanzeige (CPU, RAM, Temperatur, Unterspannung), Software-Update, Neustart/Ausschalten
-- [ ] Test auf dem Pi mit Scarlett Solo und FTDX10, Feinabstimmung der Presets
-- [ ] Optional: schreibgeschütztes Dateisystem, Hotspot-Modus, Taster für Preset/Bypass
+- [x] Web UI with colour themes
+- [x] Audio chain, web server with WebSocket, presets with storage
+- [x] systemd service and install script
+- [x] Ready-made SD card image with Wi-Fi setup via hotspot (separate repo)
+- [x] System panel (CPU, RAM, temperature, undervoltage), software update, reboot/shutdown
+- [x] Tested on a Pi Zero 2 W with Scarlett Solo
+- [ ] Fine-tuning of the presets on the air
+- [ ] Optional: read-only file system, button for preset/bypass
 
-## Lizenz
+## Licence
 
-MIT, siehe [LICENSE](LICENSE). Beiträge sind willkommen.
+MIT, see [LICENSE](LICENSE). Contributions are welcome.

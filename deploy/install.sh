@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # ============================================================
-# MIC VOICE PROCESSOR - Installation auf Raspberry Pi OS (Lite empfohlen)
+# MIC VOICE PROCESSOR - installation on Raspberry Pi OS (Lite recommended)
 #
-#   sudo ./deploy/install.sh                 im geklonten Repo: installiert nach
-#                                            /opt/voiceproc (Git-Kopie, damit das
-#                                            Update aus der Oberfläche geht) und startet
-#   sudo ./deploy/install.sh --image         beim Image-Bau im chroot: wie oben,
-#                                            startet aber nichts
+#   sudo ./deploy/install.sh                 in the cloned repo: installs to
+#                                            /opt/voiceproc (git checkout, so the
+#                                            update from the UI works) and starts it
+#   sudo ./deploy/install.sh --image         during the image build in a chroot:
+#                                            as above, but starts nothing
 #   sudo /opt/voiceproc/deploy/install.sh --system-files
-#                                            nur Dienste, Update-Helfer und sudo-Regel
-#                                            (ruft das Update selbst auf)
+#                                            only services, update helper and sudo rule
+#                                            (called by the update itself)
 # ============================================================
 set -Eeuo pipefail
-trap 'echo "ERROR: install.sh Zeile $LINENO: $BASH_COMMAND" >&2' ERR
+trap 'echo "ERROR: install.sh line $LINENO: $BASH_COMMAND" >&2' ERR
 
 MODE="${1:-install}"
-case "$MODE" in install|--image|--system-files) ;; *) echo "unbekannte Option: $MODE"; exit 2 ;; esac
-[ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo ausführen."; exit 1; }
+case "$MODE" in install|--image|--system-files) ;; *) echo "unknown option: $MODE"; exit 2 ;; esac
+[ "$(id -u)" -eq 0 ] || { echo "Please run with sudo."; exit 1; }
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP=/opt/voiceproc
@@ -27,7 +27,7 @@ step() { echo; echo "==> $*"; }
 
 
 system_files() {
-    step "Dienste, Update-Helfer, sudo-Regel"
+    step "Services, update helper, sudo rule"
     install -m 644 "$APP/deploy/voiceproc.service" /etc/systemd/system/voiceproc.service
     install -m 644 "$APP/deploy/voiceproc-update.service" /etc/systemd/system/voiceproc-update.service
     install -m 755 "$APP/deploy/voiceproc-update" /usr/local/sbin/voiceproc-update
@@ -36,7 +36,7 @@ system_files() {
         mv -f /etc/sudoers.d/010_voiceproc.new /etc/sudoers.d/010_voiceproc
     else
         rm -f /etc/sudoers.d/010_voiceproc.new
-        echo "ERROR: sudo-Regel ungültig - nicht installiert"
+        echo "ERROR: sudo rule invalid - not installed"
         return 1
     fi
     [ -f /etc/default/voiceproc ] || install -m 644 "$APP/deploy/voiceproc.default" /etc/default/voiceproc
@@ -48,19 +48,19 @@ if [ "$MODE" = "--system-files" ]; then
 fi
 
 
-step "Pakete"
+step "Packages"
 apt-get update
 apt-get install -y --no-install-recommends \
     python3 python3-numpy python3-scipy python3-cffi python3-venv python3-pip \
     libportaudio2 alsa-utils git ca-certificates curl avahi-daemon sudo
 
-step "Benutzer $APP_USER (Gruppen audio, video)"
+step "User $APP_USER (groups audio, video)"
 id "$APP_USER" >/dev/null 2>&1 || useradd --system --home /var/lib/voiceproc --shell /usr/sbin/nologin \
     --comment "MIC VOICE PROCESSOR" "$APP_USER"
 usermod -aG audio,video "$APP_USER"
 install -d -o "$APP_USER" -g "$APP_USER" /var/lib/voiceproc
 
-step "Code nach $APP (Git-Kopie)"
+step "Code to $APP (git checkout)"
 if [ "$SRC" != "$APP" ]; then
     tmp="$(mktemp -d)"
     if git -c safe.directory='*' -C "$SRC" rev-parse HEAD >/dev/null 2>&1; then
@@ -68,7 +68,7 @@ if [ "$SRC" != "$APP" ]; then
         git -C "$tmp/app" checkout --quiet -B main
         git -C "$tmp/app" remote set-url origin "$REMOTE"
     else
-        echo "Achtung: $SRC ist keine Git-Kopie - das Update aus der Oberfläche geht dann nicht."
+        echo "Note: $SRC is not a git checkout - the update from the UI will not work."
         mkdir -p "$tmp/app"
         cp -a "$SRC/." "$tmp/app/"
     fi
@@ -83,7 +83,7 @@ find "$APP" -name __pycache__ -prune -exec rm -rf {} +
 chown -R "$APP_USER:$APP_USER" "$APP"
 git -c safe.directory='*' -C "$APP" log -1 --format='Version: %h vom %cs - %s' 2>/dev/null || true
 
-step "Python-Umgebung"
+step "Python environment"
 [ -d "$APP/venv" ] || python3 -m venv --system-site-packages "$APP/venv"
 "$APP/venv/bin/pip" install --quiet --no-cache-dir --disable-pip-version-check -r "$APP/backend/requirements.txt"
 chown -R root:root "$APP/venv"
@@ -94,10 +94,10 @@ step "Tests"
 
 system_files
 
-step "Dienst"
+step "Service"
 if [ "$MODE" = "--image" ]; then
     ln -sf /etc/systemd/system/voiceproc.service /etc/systemd/system/multi-user.target.wants/voiceproc.service
-    echo "aktiviert (startet beim ersten Boot)"
+    echo "enabled (starts at first boot)"
 else
     systemctl daemon-reload
     systemctl enable voiceproc.service
@@ -106,7 +106,7 @@ else
     systemctl --no-pager --lines=8 status voiceproc.service || true
     IP="$(hostname -I | awk '{print $1}')"
     echo
-    echo "Fertig. Oberfläche: http://$IP:8080/  bzw.  http://$(hostname).local:8080/"
-    echo "Audiogeräte anzeigen:  cd $APP/backend && sudo -u $APP_USER ../venv/bin/python -m voiceproc --list-devices"
-    echo "Log ansehen:           journalctl -u voiceproc -f"
+    echo "Done. Web UI: http://$IP:8080/  or  http://$(hostname).local:8080/"
+    echo "List audio devices:    cd $APP/backend && sudo -u $APP_USER ../venv/bin/python -m voiceproc --list-devices"
+    echo "View the log:          journalctl -u voiceproc -f"
 fi

@@ -1,11 +1,11 @@
-"""Systemzustand, Software-Update und Ausschalten (wie beim SHACK-SERVER).
+"""System state, software update and shutdown (as on the SHACK-SERVER).
 
-  Werte:   CPU-Last, RAM, Temperatur, Unterspannung (vcgencmd), Laufzeit
-  Update:  /opt/voiceproc ist eine Git-Kopie. "Prüfen" = git fetch,
-           "Jetzt aktualisieren" startet voiceproc-update.service (root),
-           das git reset, Dateien, Tests und den Neustart erledigt.
-           Protokoll: /var/lib/voiceproc/update.log
-  Power:   sudo -n systemctl reboot | poweroff (sudo-Regel aus deploy/)
+  Values:  CPU load, RAM, temperature, undervoltage (vcgencmd), uptime
+  Update:  /opt/voiceproc is a git checkout. "CHECK" = git fetch,
+           "UPDATE NOW" starts voiceproc-update.service (root), which does
+           the git reset, files, tests and the restart.
+           Log: /var/lib/voiceproc/update.log
+  Power:   sudo -n systemctl reboot | poweroff (sudo rule from deploy/)
 """
 import json
 import os
@@ -43,7 +43,7 @@ def _read(path):
         return ""
 
 
-# ---------------------------------------------------------------- Werte
+# ---------------------------------------------------------------- values
 class SysInfo:
     def __init__(self):
         self._cpu_prev = None
@@ -80,7 +80,7 @@ class SysInfo:
         return round(int(t) / 1000, 1) if t.isdigit() else None
 
     def _throttled(self):
-        """Bits von vcgencmd get_throttled (alle 10 s abgefragt)."""
+        """Bits of vcgencmd get_throttled (queried every 10 s)."""
         if time.time() - self._thr_at < 10:
             return self._thr
         self._thr_at = time.time()
@@ -175,7 +175,7 @@ class Updater:
                 "log": self.log_tail() if st.get("startedAt") or st.get("lastRun") else ""}
 
     def check(self):
-        """Blockierend (git fetch) - im Thread aufrufen."""
+        """Blocking (git fetch) - call in a thread."""
         ok, reason = self.available()
         if not ok:
             self.check_error = reason

@@ -1,9 +1,9 @@
-"""Audio-Kette: Noise Gate -> EQ -> Kompressor -> De-Esser -> Limiter.
+"""Audio chain: noise gate -> EQ -> compressor -> de-esser -> limiter.
 
-Blockweise Verarbeitung mit numpy/scipy. Regelgrössen (Gate, Kompressor,
-De-Esser, Limiter) werden pro Block bestimmt und innerhalb des Blocks linear
-interpoliert, damit keine Sprünge entstehen. Der Limiter arbeitet mit einem
-Block Vorschau (Lookahead) und kann daher die Decke sicher halten.
+Block-wise processing with numpy/scipy. Control values (gate, compressor,
+de-esser, limiter) are computed per block and interpolated linearly within
+the block, so there are no steps. The limiter works with one block of
+look-ahead and can therefore hold the ceiling safely.
 """
 import copy
 import math
@@ -46,7 +46,7 @@ def _clamp(v, lo, hi):
 
 
 def sanitize_state(s):
-    """Fehlende Werte mit Defaults auffüllen und alles auf gültige Bereiche begrenzen."""
+    """Fill in missing values with defaults and clamp everything to valid ranges."""
     out = copy.deepcopy(DEFAULT_STATE)
     if not isinstance(s, dict):
         return out
@@ -82,8 +82,8 @@ def sanitize_state(s):
 
 
 def apply_set(state, path, value):
-    """Einen Parameter per Pfad setzen ('comp.thr', 'eq.bands.3.g', 'bypass').
-    Gibt den tatsächlich gesetzten Wert zurück oder wirft ValueError."""
+    """Set one parameter by path ('comp.thr', 'eq.bands.3.g', 'bypass').
+    Returns the value actually set, or raises ValueError."""
     p = str(path).split(".")
     if p == ["bypass"]:
         state["bypass"] = bool(value)
@@ -103,11 +103,11 @@ def apply_set(state, path, value):
         rng = {"f": BAND_F[b["type"]], "g": BAND_G, "q": BAND_Q}[p[3]]
         b[p[3]] = _clamp(value, *rng)
         return b[p[3]]
-    raise ValueError(f"unbekannter Pfad: {path}")
+    raise ValueError(f"unknown path: {path}")
 
 
 def biquad(kind, f, q, g=0.0, fs=FS):
-    """RBJ-Biquad als normierte SOS-Zeile [b0 b1 b2 1 a1 a2]."""
+    """RBJ biquad as a normalised SOS row [b0 b1 b2 1 a1 a2]."""
     f = min(f, fs * 0.45)
     w0 = 2 * math.pi * f / fs
     c, al = math.cos(w0), math.sin(w0) / (2 * q)
@@ -121,7 +121,7 @@ def biquad(kind, f, q, g=0.0, fs=FS):
     elif kind == "lp":
         b = [(1 - c) / 2, 1 - c, (1 - c) / 2]
         a = [1 + al, -2 * c, 1 - al]
-    elif kind == "bp":  # konstante 0-dB-Spitze
+    elif kind == "bp":  # constant 0 dB peak
         b = [al, 0.0, -al]
         a = [1 + al, -2 * c, 1 - al]
     else:
@@ -130,7 +130,7 @@ def biquad(kind, f, q, g=0.0, fs=FS):
 
 
 def eq_sos(bands, fs=FS):
-    """HP/LP doppelt (24 dB/Okt), Glocken einfach – wie in der GUI dargestellt."""
+    """HP/LP doubled (24 dB/oct), peaking bands single - as drawn in the UI."""
     rows = []
     for b in bands:
         row = biquad(b["type"], b["f"], b["q"], b.get("g", 0.0), fs)
@@ -191,7 +191,7 @@ class Chain:
         self.ds = np.array([biquad("bp", st["deess"]["freq"], 1.4, fs=self.fs)])
         self.st = st
 
-    # -- Verarbeitung --------------------------------------------------------
+    # -- processing ----------------------------------------------------------
     def process(self, x):
         x = np.asarray(x, dtype=np.float64)
         n = len(x)
@@ -202,7 +202,7 @@ class Chain:
         in_pk = float(np.max(np.abs(x))) if n else 0.0
         self._ring_write(self.ring_pre, x)
 
-        # 1) Noise Gate (Detektor auf dem Eingang)
+        # 1) noise gate (detector on the input)
         G = st["gate"]
         lvl = _db(in_pk)
         if lvl > G["thr"]:
@@ -218,7 +218,7 @@ class Chain:
         if st["eq"]["on"]:
             y, self.eq_zi = sosfilt(self.eq, y, zi=self.eq_zi)
 
-        # 3) Kompressor (RMS-Detektor, 6 dB Soft-Knee)
+        # 3) compressor (RMS detector, 6 dB soft knee)
         C = st["comp"]
         rms = float(np.sqrt(np.mean(y * y))) if n else 0.0
         over = _db(rms) + 3.0 - C["thr"]
@@ -236,7 +236,7 @@ class Chain:
         y = y * 10 ** ((mk - np.linspace(self.gr_comp, gr_new, n)) / 20)
         self.gr_comp = gr_new
 
-        # 4) De-Esser (Split-Band: Bandpass-Anteil wird abgesenkt)
+        # 4) de-esser (split band: the band-pass part is reduced)
         D = st["deess"]
         band, self.ds_zi = sosfilt(self.ds, y, zi=self.ds_zi)
         brms = float(np.sqrt(np.mean(band * band))) if n else 0.0
@@ -248,11 +248,11 @@ class Chain:
         y = y + (gds - 1.0) * band
         self.gr_ds = red_new
 
-        # Bypass: trockenes Signal, aber gleiche Laufzeit durch den Limiter-Puffer
+        # bypass: dry signal, but the same latency through the limiter buffer
         byp = st["bypass"]
         cur = dry if byp else y
 
-        # 5) Limiter mit 1 Block Lookahead
+        # 5) limiter with 1 block of look-ahead
         if self.delay is None or len(self.delay) != n:
             self.delay = np.zeros(n)
         pk = float(np.max(np.abs(cur))) if n else 0.0
@@ -278,7 +278,7 @@ class Chain:
             m["limit"] = max(m["limit"], lim_db)
         return out.astype(np.float32)
 
-    # -- Meter & Spektrum ----------------------------------------------------
+    # -- meters & spectrum ---------------------------------------------------
     def _reset_meters(self):
         self._m = {"in": 0.0, "out": 0.0, "gate": 0.0, "comp": 0.0, "deess": 0.0, "limit": 0.0}
 
@@ -293,8 +293,8 @@ class Chain:
         }
 
     def _ring_write(self, ring, x):
-        """Schreibt ab ring_pos. Die Position rückt erst nach dem Post-Puffer vor,
-        damit Pre und Post dieselbe Stelle belegen."""
+        """Writes from ring_pos. The position only advances after the post
+        buffer, so pre and post occupy the same place."""
         x = x[-self._ring_n:]
         n = len(x)
         idx = (self.ring_pos + np.arange(n)) % self._ring_n

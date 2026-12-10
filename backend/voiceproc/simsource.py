@@ -1,4 +1,4 @@
-"""Synthetische Sprachquelle zum Testen ohne Mikrofon und Soundkarte."""
+"""Synthetic voice source for testing without a microphone and sound card."""
 import math
 
 import numpy as np

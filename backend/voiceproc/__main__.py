@@ -1,7 +1,7 @@
 """Start:  python3 -m voiceproc [--device Scarlett] [--simulate] ...
 
-Ohne --simulate wird die Soundkarte per sounddevice/PortAudio geöffnet:
-Eingang -> Kette -> Ausgang (Mono, auf alle Ausgangskanäle verteilt).
+Without --simulate the sound card is opened via sounddevice/PortAudio:
+input -> chain -> output (mono, sent to all output channels).
 """
 import argparse
 import asyncio
@@ -58,7 +58,7 @@ def auto_block():
 
 
 def find_device(sd, name):
-    """Index des Audiogeräts oder None, wenn (noch) keines passt."""
+    """Index of the audio device, or None if none matches (yet)."""
     if name is None:
         return sd.default.device[0]
     if name.isdigit():
@@ -70,9 +70,9 @@ def find_device(sd, name):
 
 
 class AudioManager:
-    """Öffnet die Soundkarte und hält sie offen. Fehlt sie oder wird sie
-    abgezogen, läuft die Weboberfläche weiter und es wird alle paar
-    Sekunden neu gesucht."""
+    """Opens the sound card and keeps it open. If it is missing or gets
+    unplugged, the web UI keeps running and the device is searched for
+    again every few seconds."""
 
     def __init__(self, chain, args, info):
         self.chain, self.args, self.info = chain, args, info
@@ -81,7 +81,7 @@ class AudioManager:
         info.update({"mode": "nodevice", "device": f"no device '{args.device}'", "fs": FS, "block": args.block})
 
     def _open(self, sd):
-        sd._terminate()          # Geräteliste neu einlesen (USB-Gerät neu eingesteckt)
+        sd._terminate()          # re-read the device list (USB device plugged in again)
         sd._initialize()
         dev = find_device(sd, self.args.device)
         if dev is None:
@@ -89,7 +89,7 @@ class AudioManager:
         dinfo = sd.query_devices(dev)
         in_ch = max(self.args.in_channel, 1)
         if dinfo["max_input_channels"] < in_ch:
-            log.warning("%s hat nur %d Eingänge, --in-channel %d geht nicht", dinfo["name"],
+            log.warning("%s has only %d inputs, --in-channel %d is not possible", dinfo["name"],
                         dinfo["max_input_channels"], in_ch)
             in_ch = int(dinfo["max_input_channels"])
         out_ch = max(1, min(2, int(dinfo["max_output_channels"])))
@@ -103,7 +103,7 @@ class AudioManager:
             try:
                 outdata[:] = chain.process(indata[:, col])[:, None]
             except Exception:
-                log.exception("Fehler in der Audio-Verarbeitung")
+                log.exception("error in the audio processing")
                 outdata.fill(0)
 
         self.last_cb = time.monotonic()
@@ -112,7 +112,7 @@ class AudioManager:
         st.start()
         self.stream = st
         lat = st.latency
-        log.info("Audio: %s, %d Hz, Block %d, Latenz in/out %.1f/%.1f ms", dinfo["name"], FS, self.args.block,
+        log.info("audio: %s, %d Hz, block %d, latency in/out %.1f/%.1f ms", dinfo["name"], FS, self.args.block,
                  lat[0] * 1000, lat[1] * 1000)
         self.info.update({"mode": "audio", "device": dinfo["name"]})
         return True
@@ -129,8 +129,8 @@ class AudioManager:
     def run(self):
         try:
             import sounddevice as sd
-        except Exception as e:  # PortAudio fehlt
-            log.error("sounddevice/PortAudio nicht verfügbar: %s", e)
+        except Exception as e:  # PortAudio missing
+            log.error("sounddevice/PortAudio not available: %s", e)
             self.info.update({"mode": "nodevice", "device": "PortAudio missing"})
             return
         warned = False
@@ -140,17 +140,17 @@ class AudioManager:
                     ok = self._open(sd)
                 except Exception as e:
                     ok = False
-                    log.warning("Audiogerät lässt sich nicht öffnen: %s", e)
+                    log.warning("cannot open the audio device: %s", e)
                     self._close()
                 if ok:
                     warned = False
                 elif not warned:
-                    log.warning("Kein Audiogerät '%s' gefunden - Oberfläche läuft, suche alle 5 s weiter",
+                    log.warning("no audio device '%s' found - web UI running, searching every 5 s",
                                 self.args.device)
                     warned = True
                     self.info.update({"mode": "nodevice", "device": f"no device '{self.args.device}'"})
             elif not self.stream.active or time.monotonic() - self.last_cb > 3.0:
-                log.warning("Audiogerät weg oder hängt - wird neu geöffnet")
+                log.warning("audio device gone or stuck - reopening")
                 self._close()
                 self.info.update({"mode": "nodevice", "device": f"no device '{self.args.device}'"})
                 continue
@@ -179,20 +179,20 @@ def start_sim(chain, args):
             elif d < -0.5:
                 nxt = time.perf_counter()
     threading.Thread(target=run, daemon=True).start()
-    log.info("Simulation aktiv (keine Soundkarte)")
+    log.info("simulation active (no sound card)")
     return None, {"mode": "sim", "device": "Simulation", "fs": FS, "block": args.block}
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="voiceproc", description="Mic Voice Processor für den Raspberry Pi")
-    ap.add_argument("--device", default="Scarlett", help="Name (Teil) oder Nummer des Audiogeräts")
-    ap.add_argument("--in-channel", type=int, default=2, help="Eingang des Mikrofons (Scarlett Solo 4: XLR = 2)")
-    ap.add_argument("--block", default="auto", help="Blockgrösse in Samples oder 'auto' (128 auf Pi 4/5, sonst 256)")
+    ap = argparse.ArgumentParser(prog="voiceproc", description="MIC VOICE PROCESSOR for the Raspberry Pi")
+    ap.add_argument("--device", default="Scarlett", help="name (part of it) or number of the audio device")
+    ap.add_argument("--in-channel", type=int, default=2, help="microphone input (Scarlett Solo 4: XLR = 2)")
+    ap.add_argument("--block", default="auto", help="block size in samples or 'auto' (128 on Pi 4/5, else 256)")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--state", default=os.path.expanduser("~/.config/voiceproc/state.json"))
     ap.add_argument("--web", default=os.environ.get("VOICEPROC_WEB", os.path.join(HERE, "..", "..", "web")))
-    ap.add_argument("--simulate", action="store_true", help="ohne Soundkarte mit synthetischer Stimme laufen")
+    ap.add_argument("--simulate", action="store_true", help="run without a sound card, with a synthetic voice")
     ap.add_argument("--list-devices", action="store_true")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -208,7 +208,7 @@ def main():
 
     store = Store(args.state, DEFAULT_PRESETS)
     chain = Chain(store.current)
-    chain.process(np.zeros(args.block, dtype=np.float32))  # Filter vorbereiten
+    chain.process(np.zeros(args.block, dtype=np.float32))  # prepare the filters
     if args.simulate:
         stream, info = start_sim(chain, args)
     else:

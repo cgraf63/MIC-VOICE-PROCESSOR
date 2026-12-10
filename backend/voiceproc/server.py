@@ -1,7 +1,7 @@
-"""HTTP + WebSocket-Server (nur Standardbibliothek).
+"""HTTP + WebSocket server (standard library only).
 
 GET /      -> web/index.html
-GET /ws    -> WebSocket mit dem in README beschriebenen JSON-Protokoll
+GET /ws    -> WebSocket with the JSON protocol described in the README
 """
 import asyncio
 import base64
@@ -22,7 +22,7 @@ MAX_MSG = 1 << 20
 
 
 class Store:
-    """Aktueller Zustand und Presets, gespeichert als JSON."""
+    """Current state and presets, stored as JSON."""
 
     def __init__(self, path, default_presets):
         self.path = path
@@ -38,8 +38,8 @@ class Store:
             self.current = sanitize_state(d.get("current", self.presets[self.preset]["state"]))
         except FileNotFoundError:
             pass
-        except Exception as e:  # beschädigte Datei: mit Defaults weiter
-            log.warning("Zustand nicht lesbar (%s), nehme Defaults", e)
+        except Exception as e:  # damaged file: carry on with defaults
+            log.warning("state not readable (%s), using defaults", e)
 
     def save(self):
         try:
@@ -48,8 +48,8 @@ class Store:
             with open(tmp, "w") as f:
                 json.dump({"current": self.current, "preset": self.preset, "presets": self.presets}, f, indent=1)
             os.replace(tmp, self.path)
-        except OSError as e:  # z. B. schreibgeschütztes Dateisystem
-            log.warning("Speichern fehlgeschlagen: %s", e)
+        except OSError as e:  # e.g. read-only file system
+            log.warning("saving failed: %s", e)
 
 
 class Client:
@@ -86,7 +86,7 @@ class Client:
 
 
 async def ws_read(reader):
-    """Liest eine vollständige Nachricht. Gibt (opcode, bytes) zurück."""
+    """Reads one complete message. Returns (opcode, bytes)."""
     buf, first_op = b"", None
     while True:
         b1, b2 = await reader.readexactly(2)
@@ -96,13 +96,13 @@ async def ws_read(reader):
         elif ln == 127:
             ln = struct.unpack("!Q", await reader.readexactly(8))[0]
         if ln + len(buf) > MAX_MSG:
-            raise ValueError("Nachricht zu gross")
+            raise ValueError("message too large")
         mask = await reader.readexactly(4) if b2 & 0x80 else None
         data = await reader.readexactly(ln)
         if mask and ln:
             m = (mask * (ln // 4 + 1))[:ln]
             data = (int.from_bytes(data, "big") ^ int.from_bytes(m, "big")).to_bytes(ln, "big")
-        if op >= 0x8:  # Steuerframes stehen für sich
+        if op >= 0x8:  # control frames stand alone
             return op, data
         if first_op is None:
             first_op = op
@@ -124,7 +124,7 @@ class App:
         self.info["version"] = version_info()
         chain.set_state(store.current)
 
-    # -- Zustand -----------------------------------------------------------
+    # -- state -------------------------------------------------------------
     def state_msg(self):
         return {"type": "state", "state": self.store.current, "presets": self.store.presets,
                 "preset": self.store.preset, "info": self.info}
@@ -170,7 +170,7 @@ class App:
             try:
                 v = apply_set(st.current, msg.get("path"), msg.get("value"))
             except (ValueError, TypeError, KeyError) as e:
-                log.info("set abgelehnt: %s", e)
+                log.info("set rejected: %s", e)
                 return
             self.chain.set_state(st.current)
             self._schedule_save()
@@ -198,7 +198,7 @@ class App:
                 st.save()
                 await self.broadcast(self.state_msg())
 
-    # -- Verbindungen ------------------------------------------------------
+    # -- connections -------------------------------------------------------
     async def handle(self, reader, writer):
         try:
             head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 10)
@@ -252,7 +252,7 @@ class App:
         await writer.drain()
         client = Client(writer)
         self.clients.add(client)
-        log.info("Client verbunden (%d)", len(self.clients))
+        log.info("client connected (%d)", len(self.clients))
         try:
             while client.alive:
                 op, data = await ws_read(reader)
@@ -276,7 +276,7 @@ class App:
             client.alive = False
             self.clients.discard(client)
             writer.close()
-            log.info("Client getrennt (%d)", len(self.clients))
+            log.info("client disconnected (%d)", len(self.clients))
 
     async def ticker(self, hz=20):
         n = 0
@@ -300,7 +300,7 @@ class App:
 
     async def serve(self, host, port):
         srv = await asyncio.start_server(self.handle, host, port)
-        log.info("Web-Oberfläche: http://%s:%d/", host if host != "0.0.0.0" else "<pi-adresse>", port)
+        log.info("web UI: http://%s:%d/", host if host != "0.0.0.0" else "<pi-address>", port)
         asyncio.create_task(self.ticker())
         async with srv:
             await srv.serve_forever()

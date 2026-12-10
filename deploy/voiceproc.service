@@ -1,5 +1,5 @@
 [Unit]
-Description=Mic Voice Processor (Gate, EQ, Kompressor, De-Esser)
+Description=MIC VOICE PROCESSOR (gate, EQ, compressor, de-esser)
 After=sound.target network-online.target
 Wants=network-online.target
 

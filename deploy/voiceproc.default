@@ -1,5 +1,5 @@
-# Argumente für den Voice-Prozessor. Nach Änderungen: sudo systemctl restart voiceproc
-#   --device      Teil des Gerätenamens (Scarlett, MOTU, EVO ...) oder Nummer
-#   --in-channel  Eingang des Mikrofons (Scarlett Solo 4. Gen: XLR = 2 · Solo 3. Gen: XLR = 1)
-#   --block       auto = 128 auf Pi 4/5, 256 auf Zero 2 W / Pi 3
+# Arguments for the voice processor. After changes: sudo systemctl restart voiceproc
+#   --device      part of the device name (Scarlett, MOTU, EVO ...) or number
+#   --in-channel  microphone input (Scarlett Solo 4th gen: XLR = 2 · Solo 3rd gen: XLR = 1)
+#   --block       auto = 128 on Pi 4/5, 256 on Zero 2 W / Pi 3
 VOICEPROC_ARGS=--device Scarlett --in-channel 2 --block auto --port 8080 --state /var/lib/voiceproc/state.json

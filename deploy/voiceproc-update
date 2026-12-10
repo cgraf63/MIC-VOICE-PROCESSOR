@@ -1,12 +1,12 @@
 #!/bin/bash
 # ============================================================
-# MIC VOICE PROCESSOR - Software-Update ("Jetzt aktualisieren")
+# MIC VOICE PROCESSOR - software update ("UPDATE NOW")
 #
-# Läuft als root über voiceproc-update.service, gestartet aus der
-# Weboberfläche (sudo-Regel in sudoers-voiceproc). Holt origin/main
-# in die Git-Kopie /opt/voiceproc, prüft die neue Version mit den
-# Tests und startet den Dienst neu. Schlagen die Tests fehl, bleibt
-# die alte Version. Protokoll: /var/lib/voiceproc/update.log
+# Runs as root via voiceproc-update.service, started from the web UI
+# (sudo rule in sudoers-voiceproc). Fetches origin/main into the git
+# checkout /opt/voiceproc, checks the new version with the tests and
+# restarts the service. If the tests fail, the old version stays.
+# Log: /var/lib/voiceproc/update.log
 # ============================================================
 set -Eeuo pipefail
 
