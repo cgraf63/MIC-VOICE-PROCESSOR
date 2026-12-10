@@ -163,7 +163,7 @@ class App:
             action = msg.get("action")
             if action in ("reboot", "poweroff"):
                 await self.broadcast({"type": "notice", "ok": True,
-                                      "message": "Neustart ..." if action == "reboot" else "Ausschalten ..."})
+                                      "message": "Rebooting ..." if action == "reboot" else "Shutting down ..."})
                 ok, message = await asyncio.to_thread(power, action)
                 await self.broadcast({"type": "notice", "ok": ok, "message": message})
         elif t == "set":

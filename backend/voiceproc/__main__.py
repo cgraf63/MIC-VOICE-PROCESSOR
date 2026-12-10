@@ -78,7 +78,7 @@ class AudioManager:
         self.chain, self.args, self.info = chain, args, info
         self.stream = None
         self.last_cb = 0.0
-        info.update({"mode": "nodevice", "device": f"kein Gerät '{args.device}'", "fs": FS, "block": args.block})
+        info.update({"mode": "nodevice", "device": f"no device '{args.device}'", "fs": FS, "block": args.block})
 
     def _open(self, sd):
         sd._terminate()          # Geräteliste neu einlesen (USB-Gerät neu eingesteckt)
@@ -131,7 +131,7 @@ class AudioManager:
             import sounddevice as sd
         except Exception as e:  # PortAudio fehlt
             log.error("sounddevice/PortAudio nicht verfügbar: %s", e)
-            self.info.update({"mode": "nodevice", "device": "PortAudio fehlt"})
+            self.info.update({"mode": "nodevice", "device": "PortAudio missing"})
             return
         warned = False
         while True:
@@ -148,11 +148,11 @@ class AudioManager:
                     log.warning("Kein Audiogerät '%s' gefunden - Oberfläche läuft, suche alle 5 s weiter",
                                 self.args.device)
                     warned = True
-                    self.info.update({"mode": "nodevice", "device": f"kein Gerät '{self.args.device}'"})
+                    self.info.update({"mode": "nodevice", "device": f"no device '{self.args.device}'"})
             elif not self.stream.active or time.monotonic() - self.last_cb > 3.0:
                 log.warning("Audiogerät weg oder hängt - wird neu geöffnet")
                 self._close()
-                self.info.update({"mode": "nodevice", "device": f"kein Gerät '{self.args.device}'"})
+                self.info.update({"mode": "nodevice", "device": f"no device '{self.args.device}'"})
                 continue
             time.sleep(5 if self.stream is None else 1)
 

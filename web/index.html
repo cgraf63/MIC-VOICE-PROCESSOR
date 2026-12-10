@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,6 +23,9 @@ body{min-height:100vh;padding:22px 28px 28px;
 button{font-family:var(--mono);cursor:pointer}
 
 header{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:20px}
+.brandwrap{display:flex;align-items:center;gap:14px}
+.brandwrap img{width:54px;height:54px;flex:none;filter:drop-shadow(0 0 10px rgba(var(--rgb),.25))}
+.brand .fam{font-family:var(--disp);font-weight:700;font-size:9.5px;letter-spacing:.32em;color:var(--mute);margin-bottom:2px}
 .brand h1{margin:0;font-family:var(--disp);font-weight:900;font-size:30px;letter-spacing:.12em;color:var(--lime);
   text-shadow:0 0 18px var(--limeGlow)}
 .brand p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
@@ -155,6 +158,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   .cards{grid-template-columns:1fr}
   #spec{height:250px}
   .brand h1{font-size:24px}
+  .brandwrap img{width:42px;height:42px}
   .hdr-right{margin-left:0}
   .panel>.ptitle{flex-wrap:wrap}
   .panel>.ptitle .sub{display:none}
@@ -163,14 +167,18 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 </head>
 <body>
 <header>
-  <div class="brand">
-    <h1>VOICE PROC</h1>
-    <p>ATR1300x → Scarlett Solo → Pi → FTDX10 MIC · gate · eq · compressor · de-esser</p>
+  <div class="brandwrap">
+    <img src="assets/shack-server-logo.svg" alt="SHACK-SERVER" title="Part of the SHACK-SERVER family">
+    <div class="brand">
+      <div class="fam">SHACK-SERVER</div>
+      <h1>VOICE PROC</h1>
+      <p>ATR1300x → Scarlett Solo → Pi → FTDX10 MIC · gate · eq · compressor · de-esser</p>
+    </div>
   </div>
   <div class="hdr-right">
-    <div class="themes" id="themes" title="Farbschema"></div>
+    <div class="themes" id="themes" title="Color theme"></div>
     <div class="seg" id="presets"></div>
-    <button class="btn" id="saveBtn" title="Aktuelle Einstellung im gewählten Preset speichern">SAVE</button>
+    <button class="btn" id="saveBtn" title="Save the current settings to the selected preset">SAVE</button>
     <span class="chip demo" id="status">DEMO</span>
     <button class="btn bypass" id="bypassBtn">BYPASS</button>
   </div>
@@ -183,15 +191,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       <div class="seg" id="viewSeg">
         <button data-v="pre">PRE</button><button data-v="post">POST</button><button data-v="both" class="on">BOTH</button>
       </div>
-      <span class="sub">0 – 4 kHz · Punkte ziehen = EQ · Mausrad = Q</span>
+      <span class="sub">0 – 4 kHz · drag points = EQ · scroll wheel = Q</span>
     </div>
     <div id="specWrap"><canvas id="spec"></canvas><div id="bypassMark">BYPASS</div></div>
     <div class="legend">
-      <span><i style="background:var(--pre)"></i>vor Bearbeitung</span>
-      <span><i style="background:var(--lime)"></i>nach Bearbeitung</span>
-      <span><i style="background:var(--eq)"></i>EQ-Kurve</span>
-      <span><i style="background:var(--amber)"></i>De-Esser</span>
-      <span><i style="background:rgba(0,0,0,.6);border:1px solid var(--line2)"></i>ausserhalb SSB-Durchlass</span>
+      <span><i style="background:var(--pre)"></i>input (pre)</span>
+      <span><i style="background:var(--lime)"></i>output (post)</span>
+      <span><i style="background:var(--eq)"></i>EQ curve</span>
+      <span><i style="background:var(--amber)"></i>de-esser</span>
+      <span><i style="background:rgba(0,0,0,.6);border:1px solid var(--line2)"></i>outside SSB passband</span>
     </div>
   </section>
 
@@ -226,19 +234,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       <div class="stats">
         <div class="stat"><label>CPU</label><b id="sCpu">–</b><div class="sbar"><i id="sCpuBar"></i></div></div>
         <div class="stat"><label>RAM</label><b id="sRam">–</b><div class="sbar"><i id="sRamBar"></i></div></div>
-        <div class="stat"><label>TEMPERATUR</label><b id="sTemp">–</b><div class="sbar"><i id="sTempBar"></i></div></div>
-        <div class="stat"><label>STROMVERSORGUNG</label><b id="sPow">–</b><span class="ssub" id="sPowSub"></span></div>
+        <div class="stat"><label>TEMPERATURE</label><b id="sTemp">–</b><div class="sbar"><i id="sTempBar"></i></div></div>
+        <div class="stat"><label>POWER SUPPLY</label><b id="sPow">–</b><span class="ssub" id="sPowSub"></span></div>
       </div>
       <div class="upd">
-        <div class="updhead"><label>SOFTWARE-UPDATE</label><span id="uState">–</span></div>
+        <div class="updhead"><label>SOFTWARE UPDATE</label><span id="uState">–</span></div>
         <ul class="commits" id="uList"></ul>
-        <div class="btnrow"><button class="btn" id="uCheck">PRÜFEN</button><button class="btn prim" id="uRun" disabled>JETZT AKTUALISIEREN</button></div>
+        <div class="btnrow"><button class="btn" id="uCheck">CHECK</button><button class="btn prim" id="uRun" disabled>UPDATE NOW</button></div>
         <pre class="ulog" id="uLog" hidden></pre>
       </div>
       <div class="pwr">
-        <label>RASPBERRY PI</label><span class="ssub" id="sUp">Laufzeit –</span>
-        <div class="btnrow col"><button class="btn" id="pReboot">NEUSTART</button><button class="btn danger" id="pOff">AUSSCHALTEN</button></div>
-        <div class="note">Vor dem Ausstecken immer ausschalten – sonst kann die SD-Karte Schaden nehmen.</div>
+        <label>RASPBERRY PI</label><span class="ssub" id="sUp">Uptime –</span>
+        <div class="btnrow col"><button class="btn" id="pReboot">REBOOT</button><button class="btn danger" id="pOff">SHUT DOWN</button></div>
+        <div class="note">Always shut down before unplugging – otherwise the SD card can get damaged.</div>
       </div>
     </div>
   </section>
@@ -251,7 +259,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
                      {type:"spectrum", pre:[256 dB], post:[256 dB]}   (Bins linear 0..4000 Hz)
    Client -> Server: {type:"set", path:"comp.thr", value:-26}  {type:"set", path:"eq.bands.3.g", value:3.5}
                      {type:"preset", index:1}  {type:"save", index:1, state:{...}}  {type:"hello"}
-   Ohne Verbindung läuft eine Simulation (DEMO). */
+   Without a connection a simulation runs (DEMO). */
 
 
 const THEMES = {
@@ -376,9 +384,9 @@ function updateSub(){
 function setStatus(){
   const s = document.getElementById('status'), sim = live && info && info.mode === 'sim';
   const nodev = live && info && info.mode === 'nodevice';
-  s.textContent = !live ? 'DEMO' : sim ? 'SIM · PI' : nodev ? 'KEIN AUDIO' : 'LIVE · PI';
+  s.textContent = !live ? 'DEMO' : sim ? 'SIM · PI' : nodev ? 'NO AUDIO' : 'LIVE · PI';
   s.className = 'chip ' + (live && !sim && !nodev ? 'live' : 'demo');
-  s.title = live && info ? info.device : 'Keine Verbindung zum Pi – Simulation im Browser';
+  s.title = live && info ? info.device : 'No connection to the Pi – simulation in the browser';
   updateSub();
 }
 
@@ -401,8 +409,8 @@ document.getElementById('bypassBtn').onclick = () => { state.bypass = !state.byp
 function renderBypass(){
   const bb = document.getElementById('bypassBtn');
   bb.classList.toggle('on', state.bypass);
-  bb.textContent = state.bypass ? 'BYPASS AKTIV' : 'BYPASS';
-  bb.title = state.bypass ? 'Bearbeitung ist aus – tippen zum Einschalten' : 'Bearbeitung überbrücken (Originalsignal)';
+  bb.textContent = state.bypass ? 'BYPASS ON' : 'BYPASS';
+  bb.title = state.bypass ? 'Processing is off – tap to switch it on' : 'Bypass the processing (original signal)';
   document.getElementById('bypassMark').style.display = state.bypass ? 'flex' : 'none';
 }
 document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
@@ -449,7 +457,7 @@ function renderEqBody(){
   const g = paramRow('GAIN', -15, 15, 0.5, b.g, 'dB', v => { b.g = v; send({type:'set', path:pre+'g', value:v}); });
   if (b.type !== 'peak') g.classList.add('dis');
   eqBody.appendChild(g);
-  eqBody.appendChild(paramRow(b.type === 'peak' ? 'Q' : 'Q (FLANKE)', 0.3, 8, 0.05, b.q, '', v => { b.q = v; send({type:'set', path:pre+'q', value:v}); }));
+  eqBody.appendChild(paramRow(b.type === 'peak' ? 'Q' : 'Q (SLOPE)', 0.3, 8, 0.05, b.q, '', v => { b.q = v; send({type:'set', path:pre+'q', value:v}); }));
 }
 function renderCards(){
   const box = document.getElementById('cards'); box.innerHTML = '';
@@ -742,33 +750,33 @@ function renderSys(m){
   const tc = t >= 80 ? 'bad' : t >= 70 ? 'warn' : '';
   $('sTemp').className = tc; bar($('sTempBar'), t ? (t - 30) / 55 * 100 : 0, tc);
   const p = m.power, pw = $('sPow'), ps = $('sPowSub');
-  if (!p) { pw.textContent = '–'; pw.className = ''; ps.textContent = live ? 'keine Angabe' : 'nur auf dem Pi'; }
-  else if (p.undervolt) { pw.textContent = 'UNTERSPANNUNG'; pw.className = 'bad'; ps.textContent = 'Netzteil zu schwach – Aussetzer möglich'; }
-  else if (p.throttled) { pw.textContent = 'GEDROSSELT'; pw.className = 'warn'; ps.textContent = 'CPU taktet herunter'; }
-  else if (p.undervolt_seen) { pw.textContent = 'OK'; pw.className = 'warn'; ps.textContent = 'seit dem Start kurz Unterspannung'; }
-  else { pw.textContent = 'OK'; pw.className = ''; ps.textContent = 'keine Unterspannung'; }
-  $('sUp').textContent = 'Laufzeit ' + fmtUp(m.uptime);
+  if (!p) { pw.textContent = '–'; pw.className = ''; ps.textContent = live ? 'n/a' : 'Pi only'; }
+  else if (p.undervolt) { pw.textContent = 'UNDERVOLTAGE'; pw.className = 'bad'; ps.textContent = 'power supply too weak – dropouts possible'; }
+  else if (p.throttled) { pw.textContent = 'THROTTLED'; pw.className = 'warn'; ps.textContent = 'CPU clock reduced'; }
+  else if (p.undervolt_seen) { pw.textContent = 'OK'; pw.className = 'warn'; ps.textContent = 'brief undervoltage since boot'; }
+  else { pw.textContent = 'OK'; pw.className = ''; ps.textContent = 'no undervoltage'; }
+  $('sUp').textContent = 'Uptime ' + fmtUp(m.uptime);
 }
 function renderVersion(){
   const v = info && info.version, c = v && v.commit;
-  $('sysVer').textContent = !live ? 'Demo im Browser' :
-    [v && v.image ? 'Image ' + v.image : '', c ? `${c.hash} vom ${c.date}` : ''].filter(Boolean).join(' · ') || '–';
+  $('sysVer').textContent = !live ? 'browser demo' :
+    [v && v.image ? 'Image ' + v.image : '', c ? `${c.hash} · ${c.date}` : ''].filter(Boolean).join(' · ') || '–';
 }
 function renderUpdate(m){
   updMsg = m;
   const st = $('uState'), list = $('uList'), run = $('uRun'), chk = $('uCheck'), lg = $('uLog');
   list.innerHTML = '';
-  if (!live) { st.textContent = 'nur auf dem Pi'; st.className = ''; run.disabled = chk.disabled = true; lg.hidden = true; return; }
-  if (!m.available) { st.textContent = 'nicht verfügbar'; st.className = 'warn'; run.disabled = chk.disabled = true;
+  if (!live) { st.textContent = 'Pi only'; st.className = ''; run.disabled = chk.disabled = true; lg.hidden = true; return; }
+  if (!m.available) { st.textContent = 'not available'; st.className = 'warn'; run.disabled = chk.disabled = true;
     const li = document.createElement('li'); li.innerHTML = '<span></span>'; li.firstChild.textContent = m.reason; list.appendChild(li); lg.hidden = true; return; }
   chk.disabled = m.running; run.disabled = m.running || !m.behind;
-  if (m.running) { st.textContent = 'Update läuft …'; st.className = 'warn'; }
-  else if (m.checkError) { st.textContent = 'Prüfen fehlgeschlagen'; st.className = 'bad'; }
-  else if (m.lastCheck == null) { st.textContent = 'noch nicht geprüft'; st.className = ''; }
-  else if (m.behind) { st.textContent = `${m.behind} ${m.behind === 1 ? 'Änderung' : 'Änderungen'} verfügbar`; st.className = 'warn'; }
-  else { st.textContent = 'aktuell'; st.className = ''; }
+  if (m.running) { st.textContent = 'updating …'; st.className = 'warn'; }
+  else if (m.checkError) { st.textContent = 'check failed'; st.className = 'bad'; }
+  else if (m.lastCheck == null) { st.textContent = 'not checked yet'; st.className = ''; }
+  else if (m.behind) { st.textContent = `${m.behind} ${m.behind === 1 ? 'change' : 'changes'} available`; st.className = 'warn'; }
+  else { st.textContent = 'up to date'; st.className = ''; }
   const rows = m.checkError ? [{hash:'', date:'', subject:m.checkError}] : (m.commits || []);
-  if (!m.running && m.lastRun && !m.behind) rows.unshift({hash:'', date:new Date(m.lastRun.at*1000).toLocaleString('de-CH'), subject:(m.lastRun.ok ? '✓ ' : '✗ ') + m.lastRun.message});
+  if (!m.running && m.lastRun && !m.behind) rows.unshift({hash:'', date:new Date(m.lastRun.at*1000).toLocaleString('en-GB'), subject:(m.lastRun.ok ? '✓ ' : '✗ ') + m.lastRun.message});
   for (const c of rows) {
     const li = document.createElement('li');
     li.innerHTML = '<code></code><span></span><em></em>';
@@ -778,18 +786,18 @@ function renderUpdate(m){
   lg.hidden = !(m.running || (m.lastRun && !m.lastRun.ok)) || !m.log;
   lg.textContent = m.log || ''; lg.scrollTop = lg.scrollHeight;
 }
-$('uCheck').onclick = () => { $('uState').textContent = 'prüfe …'; $('uState').className = ''; send({type:'update_check'}); };
+$('uCheck').onclick = () => { $('uState').textContent = 'checking …'; $('uState').className = ''; send({type:'update_check'}); };
 $('uRun').onclick = () => { send({type:'update_run'}); $('uRun').disabled = true; };
 function arm(btn, label, armedLabel, action){
   btn.onclick = () => {
-    if (!live) { toast('Nur auf dem Pi verfügbar', false); return; }
+    if (!live) { toast('Only available on the Pi', false); return; }
     if (btn.classList.contains('armed')) { btn.classList.remove('armed'); btn.textContent = label; action(); return; }
     btn.classList.add('armed'); btn.textContent = armedLabel;
     setTimeout(() => { btn.classList.remove('armed'); btn.textContent = label; }, 4000);
   };
 }
-arm($('pReboot'), 'NEUSTART', 'WIRKLICH NEU STARTEN?', () => send({type:'power', action:'reboot'}));
-arm($('pOff'), 'AUSSCHALTEN', 'WIRKLICH AUSSCHALTEN?', () => send({type:'power', action:'poweroff'}));
+arm($('pReboot'), 'REBOOT', 'REALLY REBOOT?', () => send({type:'power', action:'reboot'}));
+arm($('pOff'), 'SHUT DOWN', 'REALLY SHUT DOWN?', () => send({type:'power', action:'poweroff'}));
 /* Demo: Beispielwerte, solange keine Verbindung zum Pi besteht */
 setInterval(() => {
   if (live) return;
